@@ -56,7 +56,8 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>, IAsyncLifet
     }
 }
 
-public class AuthFlowTests(AuthApiFactory factory) : IClassFixture<AuthApiFactory>
+[Collection(IntegrationTestCollection.Name)]
+public class AuthFlowTests(AuthApiFactory factory)
 {
     private readonly HttpClient _client = factory.CreateClient();
 

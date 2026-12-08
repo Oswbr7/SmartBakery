@@ -16,7 +16,8 @@ namespace SmartBakery.IntegrationTests;
 /// los actualiza y cambia su estado. Reutiliza la base de datos de tests
 /// del AuthApiFactory.
 /// </summary>
-public class CatalogFlowTests(AuthApiFactory factory) : IClassFixture<AuthApiFactory>
+[Collection(IntegrationTestCollection.Name)]
+public class CatalogFlowTests(AuthApiFactory factory)
 {
     private readonly HttpClient _client = factory.CreateClient();
 
