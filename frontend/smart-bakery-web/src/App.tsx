@@ -6,6 +6,7 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
 import { CategoriesPage } from '@/features/categories/CategoriesPage'
 import { ProductsPage } from '@/features/products/ProductsPage'
+import { SalesPage } from '@/features/sales/SalesPage'
 
 const queryClient = new QueryClient()
 
@@ -22,6 +23,7 @@ function App() {
               <Route path="/" element={<Navigate to="/products" replace />} />
               <Route path="/products" element={<ProductsPage />} />
               <Route path="/categories" element={<CategoriesPage />} />
+              <Route path="/sales" element={<SalesPage />} />
             </Route>
           </Route>
 

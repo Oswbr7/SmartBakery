@@ -41,6 +41,35 @@ export interface PagedResult<T> {
   totalPages: number
 }
 
+export interface SaleItemDto {
+  id: string
+  productId: string
+  productName: string
+  quantity: number
+  unitPrice: number
+  discountAmount: number
+  subtotal: number
+}
+
+export interface SaleDto {
+  id: string
+  saleDate: string
+  userId: string
+  subtotal: number
+  discountAmount: number
+  totalAmount: number
+  createdAt: string
+  items: SaleItemDto[]
+}
+
+export interface SaleSummaryDto {
+  id: string
+  saleDate: string
+  userId: string
+  totalAmount: number
+  itemCount: number
+}
+
 /** Formato de error estándar del backend (ExceptionHandlingMiddleware). */
 export interface ApiErrorBody {
   status: number

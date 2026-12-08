@@ -45,6 +45,17 @@ export function AppLayout() {
               >
                 Categorías
               </NavLink>
+              <NavLink
+                to="/sales"
+                className={({ isActive }) =>
+                  cn(
+                    'rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground',
+                    isActive && 'bg-accent text-foreground',
+                  )
+                }
+              >
+                Ventas
+              </NavLink>
             </nav>
           </div>
 
