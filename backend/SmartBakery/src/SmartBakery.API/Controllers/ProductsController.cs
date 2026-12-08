@@ -17,6 +17,9 @@ namespace SmartBakery.API.Controllers;
 [Route("api/v1/[controller]")]
 public sealed class ProductsController(ISender sender) : ControllerBase
 {
+    public sealed record UpdateProductRequest(Guid CategoryId, string Name, string? Description, decimal Price);
+    public sealed record SetStatusRequest(bool IsActive);
+
     [HttpGet]
     public async Task<ActionResult<PagedResult<ProductDto>>> GetProducts(
         [FromQuery] int page = 1,
@@ -44,5 +47,22 @@ public sealed class ProductsController(ISender sender) : ControllerBase
     {
         var result = await sender.Send(command, cancellationToken);
         return CreatedAtAction(nameof(GetProductById), new { id = result.Id }, result);
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult<ProductDto>> UpdateProduct(Guid id, UpdateProductRequest request, CancellationToken cancellationToken)
+    {
+        var command = new UpdateProductCommand(id, request.CategoryId, request.Name, request.Description, request.Price);
+        var result = await sender.Send(command, cancellationToken);
+        return Ok(result);
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPatch("{id:guid}/status")]
+    public async Task<ActionResult<ProductDto>> SetProductStatus(Guid id, SetStatusRequest request, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new SetProductStatusCommand(id, request.IsActive), cancellationToken);
+        return Ok(result);
     }
 }
