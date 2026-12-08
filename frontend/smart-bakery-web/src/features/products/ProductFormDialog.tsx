@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useForm, Controller } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { NativeSelect } from '@/components/ui/native-select'
 import { categoryService } from '@/services/categoryService'
 import { productService } from '@/services/productService'
 import { getApiErrorMessage } from '@/lib/api'
@@ -38,7 +38,6 @@ export function ProductFormDialog({ open, onOpenChange, product }: ProductFormDi
   const {
     register,
     handleSubmit,
-    control,
     reset,
     formState: { errors },
   } = useForm<ProductFormValues>({ resolver: zodResolver(productSchema) })
@@ -94,24 +93,14 @@ export function ProductFormDialog({ open, onOpenChange, product }: ProductFormDi
 
           <div className="space-y-2">
             <Label htmlFor="product-category">Categoría</Label>
-            <Controller
-              name="categoryId"
-              control={control}
-              render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger id="product-category">
-                    <SelectValue placeholder="Selecciona una categoría" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categoriesQuery.data?.map((category) => (
-                      <SelectItem key={category.id} value={category.id}>
-                        {category.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
+            <NativeSelect id="product-category" {...register('categoryId')}>
+              <option value="">Selecciona una categoría</option>
+              {categoriesQuery.data?.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </NativeSelect>
             {errors.categoryId && <p className="text-sm text-destructive">{errors.categoryId.message}</p>}
           </div>
 

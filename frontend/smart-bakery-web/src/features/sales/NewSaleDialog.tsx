@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { NativeSelect } from '@/components/ui/native-select'
 import { productService } from '@/services/productService'
 import { saleService } from '@/services/saleService'
 import { getApiErrorMessage } from '@/lib/api'
@@ -87,18 +87,18 @@ export function NewSaleDialog({ open, onOpenChange }: NewSaleDialogProps) {
           <div className="flex items-end gap-2">
             <div className="flex-1 space-y-2">
               <Label htmlFor="sale-product">Producto</Label>
-              <Select value={selectedProductId} onValueChange={setSelectedProductId}>
-                <SelectTrigger id="sale-product">
-                  <SelectValue placeholder="Selecciona un producto" />
-                </SelectTrigger>
-                <SelectContent>
-                  {productsQuery.data?.items.map((product) => (
-                    <SelectItem key={product.id} value={product.id}>
-                      {product.name} — {currency.format(product.price)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <NativeSelect
+                id="sale-product"
+                value={selectedProductId}
+                onChange={(event) => setSelectedProductId(event.target.value)}
+              >
+                <option value="">Selecciona un producto</option>
+                {productsQuery.data?.items.map((product) => (
+                  <option key={product.id} value={product.id}>
+                    {product.name} — {currency.format(product.price)}
+                  </option>
+                ))}
+              </NativeSelect>
             </div>
 
             <div className="w-24 space-y-2">
