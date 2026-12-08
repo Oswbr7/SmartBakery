@@ -1,3 +1,5 @@
+using SmartBakery.API.Middleware;
+using SmartBakery.Application;
 using SmartBakery.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,6 +14,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "Run: dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"<connection string>\" --project src/SmartBakery.API");
 }
 
+builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
 
 const string FrontendCorsPolicy = "Frontend";
@@ -30,6 +33,10 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+// Primero el middleware de excepciones: todo lo que falle después
+// se convierte en una respuesta de error estándar.
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {

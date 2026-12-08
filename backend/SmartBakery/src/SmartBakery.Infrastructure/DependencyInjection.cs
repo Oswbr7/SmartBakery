@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SmartBakery.Application.Common.Interfaces;
 using SmartBakery.Infrastructure.Persistence;
 using SmartBakery.Infrastructure.Persistence.Interceptors;
+using SmartBakery.Infrastructure.Repositories;
 
 namespace SmartBakery.Infrastructure;
 
@@ -24,6 +26,8 @@ public static class DependencyInjection
             // traduce automáticamente SaleItem.UnitPrice → sale_items.unit_price.
             .UseSnakeCaseNamingConvention()
             .AddInterceptors(serviceProvider.GetRequiredService<AuditableEntityInterceptor>()));
+
+        services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 
         return services;
     }

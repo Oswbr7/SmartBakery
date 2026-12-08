@@ -1,0 +1,45 @@
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+using SmartBakery.Application.Common.Pagination;
+using SmartBakery.Application.Products;
+using SmartBakery.Application.Products.Commands;
+using SmartBakery.Application.Products.Queries;
+
+namespace SmartBakery.API.Controllers;
+
+/// <summary>
+/// Endpoints de productos. El controller solo traduce HTTP ↔ MediatR:
+/// toda la lógica vive en los handlers de Application.
+/// </summary>
+[ApiController]
+[Route("api/v1/[controller]")]
+public sealed class ProductsController(ISender sender) : ControllerBase
+{
+    [HttpGet]
+    public async Task<ActionResult<PagedResult<ProductDto>>> GetProducts(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] Guid? categoryId = null,
+        [FromQuery] bool? isActive = null,
+        [FromQuery] string? search = null,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await sender.Send(new GetProductsQuery(page, pageSize, categoryId, isActive, search), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<ProductDto>> GetProductById(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new GetProductByIdQuery(id), cancellationToken);
+        return Ok(result);
+    }
+
+    // TODO(Fase 2): restringir a rol Admin cuando exista autenticación JWT.
+    [HttpPost]
+    public async Task<ActionResult<ProductDto>> CreateProduct(CreateProductCommand command, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(command, cancellationToken);
+        return CreatedAtAction(nameof(GetProductById), new { id = result.Id }, result);
+    }
+}
