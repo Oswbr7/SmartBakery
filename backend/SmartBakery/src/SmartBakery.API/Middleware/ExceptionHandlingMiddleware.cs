@@ -31,6 +31,10 @@ public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Ex
                 (StatusCodes.Status400BadRequest, validationException.Message, (object?)validationException.Errors),
             NotFoundException notFoundException =>
                 (StatusCodes.Status404NotFound, notFoundException.Message, null),
+            UnauthorizedException unauthorizedException =>
+                (StatusCodes.Status401Unauthorized, unauthorizedException.Message, null),
+            ConflictException conflictException =>
+                (StatusCodes.Status409Conflict, conflictException.Message, null),
             DomainException domainException =>
                 (StatusCodes.Status400BadRequest, domainException.Message, null),
             _ =>

@@ -1,4 +1,5 @@
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SmartBakery.Application.Common.Pagination;
 using SmartBakery.Application.Products;
@@ -12,6 +13,7 @@ namespace SmartBakery.API.Controllers;
 /// toda la lógica vive en los handlers de Application.
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("api/v1/[controller]")]
 public sealed class ProductsController(ISender sender) : ControllerBase
 {
@@ -35,7 +37,8 @@ public sealed class ProductsController(ISender sender) : ControllerBase
         return Ok(result);
     }
 
-    // TODO(Fase 2): restringir a rol Admin cuando exista autenticación JWT.
+    // Solo Admin puede crear productos (Docs/Architecture.md §26).
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<ActionResult<ProductDto>> CreateProduct(CreateProductCommand command, CancellationToken cancellationToken)
     {

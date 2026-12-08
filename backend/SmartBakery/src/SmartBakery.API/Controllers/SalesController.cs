@@ -1,4 +1,5 @@
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SmartBakery.Application.Common.Pagination;
 using SmartBakery.Application.Sales;
@@ -7,7 +8,15 @@ using SmartBakery.Application.Sales.Queries;
 
 namespace SmartBakery.API.Controllers;
 
+/// <summary>Body del POST /api/v1/sales. El UserId NO viene del cliente:
+/// se toma del token JWT del usuario autenticado.</summary>
+public sealed record CreateSaleRequest(
+    DateTime SaleDate,
+    IReadOnlyList<CreateSaleItemRequest> Items,
+    decimal DiscountAmount = 0);
+
 [ApiController]
+[Authorize]
 [Route("api/v1/[controller]")]
 public sealed class SalesController(ISender sender) : ControllerBase
 {
@@ -30,11 +39,11 @@ public sealed class SalesController(ISender sender) : ControllerBase
         return Ok(result);
     }
 
-    // TODO(Fase 2): el UserId vendrá del token JWT del usuario autenticado,
-    // no del body. Mientras no exista autenticación se recibe en el request.
+    // La venta queda a nombre del usuario autenticado (claim "sub" del JWT).
     [HttpPost]
-    public async Task<ActionResult<SaleDto>> CreateSale(CreateSaleCommand command, CancellationToken cancellationToken)
+    public async Task<ActionResult<SaleDto>> CreateSale(CreateSaleRequest request, CancellationToken cancellationToken)
     {
+        var command = new CreateSaleCommand(User.GetUserId(), request.SaleDate, request.Items, request.DiscountAmount);
         var result = await sender.Send(command, cancellationToken);
         return CreatedAtAction(nameof(GetSaleById), new { id = result.Id }, result);
     }

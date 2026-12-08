@@ -41,6 +41,8 @@ jobs:
       # Program.cs exige la connection string al arrancar; los tests de
       # integración levantan la API completa contra este PostgreSQL.
       ConnectionStrings__DefaultConnection: Host=localhost;Port=5432;Database=smart_bakery;Username=postgres;Password=postgres
+      # Secreto JWT solo para CI (mínimo 32 caracteres).
+      Jwt__Secret: ci-only-jwt-secret-not-for-production-0123456789
 
     defaults:
       run:

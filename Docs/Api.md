@@ -202,10 +202,9 @@ Crear un usuario.
 
 ```json
 {
+  "username": "admin",
   "email": "admin@smartbakery.local",
-  "password": "Password123!",
-  "firstName": "Admin",
-  "lastName": "User"
+  "password": "Password123!"
 }
 ```
 
@@ -218,14 +217,13 @@ Crear un usuario.
 ```json
 {
   "id": "uuid",
+  "username": "admin",
   "email": "admin@smartbakery.local",
-  "firstName": "Admin",
-  "lastName": "User",
   "role": "Employee"
 }
 ```
 
-El rol inicial dependerá de las reglas de registro.
+El rol inicial es siempre `Employee`; un `Admin` puede cambiarlo posteriormente.
 
 ---
 
@@ -254,9 +252,8 @@ Autenticar usuario.
   "expiresAt": "2026-10-01T20:00:00Z",
   "user": {
     "id": "uuid",
+    "username": "admin",
     "email": "admin@smartbakery.local",
-    "firstName": "Admin",
-    "lastName": "User",
     "role": "Admin"
   }
 }
@@ -273,9 +270,8 @@ Obtener información del usuario autenticado.
 ```json
 {
   "id": "uuid",
+  "username": "admin",
   "email": "admin@smartbakery.local",
-  "firstName": "Admin",
-  "lastName": "User",
   "role": "Admin"
 }
 ```

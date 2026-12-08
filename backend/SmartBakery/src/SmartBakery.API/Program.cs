@@ -1,6 +1,10 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using SmartBakery.API.Middleware;
 using SmartBakery.Application;
 using SmartBakery.Infrastructure;
+using SmartBakery.Infrastructure.Authentication;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,14 +18,48 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "Run: dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"<connection string>\" --project src/SmartBakery.API");
 }
 
+// El secreto JWT tampoco está en appsettings: user-secrets (desarrollo)
+// o variable de entorno Jwt__Secret (otros ambientes).
+var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>();
+if (jwtOptions is null || string.IsNullOrWhiteSpace(jwtOptions.Secret) || jwtOptions.Secret.Length < 32)
+{
+    throw new InvalidOperationException(
+        "Jwt:Secret is not configured or is shorter than 32 characters. " +
+        "Run: dotnet user-secrets set \"Jwt:Secret\" \"<random-secret-of-at-least-32-chars>\" --project src/SmartBakery.API");
+}
+
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddInfrastructure(connectionString, jwtOptions);
 
 const string FrontendCorsPolicy = "Frontend";
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        // Sin esto, el validador renombra "sub" → ClaimTypes.NameIdentifier
+        // y el claim llega con otro nombre a los controllers.
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwtOptions.Issuer,
+            ValidAudience = jwtOptions.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Secret)),
+            // Los claims del token usan nombres cortos ("sub", "role").
+            NameClaimType = "sub",
+            RoleClaimType = "role",
+            ClockSkew = TimeSpan.FromMinutes(1)
+        };
+    });
+
+builder.Services.AddAuthorization();
 
 builder.Services.AddCors(options =>
 {
@@ -46,6 +84,9 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseCors(FrontendCorsPolicy);
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapHealthChecks("/health");
 app.MapControllers();

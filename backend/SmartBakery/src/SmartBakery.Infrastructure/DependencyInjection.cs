@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SmartBakery.Application.Common.Interfaces;
+using SmartBakery.Infrastructure.Authentication;
 using SmartBakery.Infrastructure.Persistence;
 using SmartBakery.Infrastructure.Persistence.Interceptors;
 using SmartBakery.Infrastructure.Repositories;
@@ -13,11 +14,15 @@ namespace SmartBakery.Infrastructure;
 /// </summary>
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString)
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString, JwtOptions jwtOptions)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+        ArgumentNullException.ThrowIfNull(jwtOptions);
 
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(jwtOptions);
+        services.AddSingleton<IPasswordHasher, PasswordHasherService>();
+        services.AddSingleton<ITokenService, JwtTokenService>();
         services.AddSingleton<AuditableEntityInterceptor>();
 
         services.AddDbContext<AppDbContext>((serviceProvider, options) => options
