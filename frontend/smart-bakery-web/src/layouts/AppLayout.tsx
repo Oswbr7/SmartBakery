@@ -1,9 +1,16 @@
 import { NavLink, Outlet, useNavigate } from 'react-router'
-import { LogOut } from 'lucide-react'
+import { Cake, LogOut } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useAuthStore } from '@/stores/authStore'
 import { cn } from '@/lib/utils'
+
+/** Enlace de navegación activo: resaltado rosa de la paleta. */
+const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+  cn(
+    'rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-pink-50 hover:text-pink-700',
+    isActive && 'bg-pink-100 text-pink-700 hover:bg-pink-100',
+  )
 
 /** Layout de las páginas autenticadas: barra superior + contenido. */
 export function AppLayout() {
@@ -17,54 +24,27 @@ export function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b">
+    <div className="min-h-screen bg-gradient-to-b from-pink-50/60 via-background to-sky-50/60">
+      <header className="sticky top-0 z-40 border-b bg-white/80 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
           <div className="flex items-center gap-6">
-            <span className="text-lg font-semibold">Smart Bakery</span>
+            <span className="flex items-center gap-2 text-lg font-semibold">
+              <span className="flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-pink-500 to-sky-400 text-white shadow-sm">
+                <Cake className="size-4" />
+              </span>
+              Smart Bakery
+            </span>
             <nav className="flex items-center gap-1">
-              <NavLink
-                to="/dashboard"
-                className={({ isActive }) =>
-                  cn(
-                    'rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground',
-                    isActive && 'bg-accent text-foreground',
-                  )
-                }
-              >
+              <NavLink to="/dashboard" className={navLinkClass}>
                 Dashboard
               </NavLink>
-              <NavLink
-                to="/products"
-                className={({ isActive }) =>
-                  cn(
-                    'rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground',
-                    isActive && 'bg-accent text-foreground',
-                  )
-                }
-              >
+              <NavLink to="/products" className={navLinkClass}>
                 Productos
               </NavLink>
-              <NavLink
-                to="/categories"
-                className={({ isActive }) =>
-                  cn(
-                    'rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground',
-                    isActive && 'bg-accent text-foreground',
-                  )
-                }
-              >
+              <NavLink to="/categories" className={navLinkClass}>
                 Categorías
               </NavLink>
-              <NavLink
-                to="/sales"
-                className={({ isActive }) =>
-                  cn(
-                    'rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground',
-                    isActive && 'bg-accent text-foreground',
-                  )
-                }
-              >
+              <NavLink to="/sales" className={navLinkClass}>
                 Ventas
               </NavLink>
             </nav>
@@ -72,13 +52,15 @@ export function AppLayout() {
 
           <div className="flex items-center gap-3">
             <span className="text-sm text-muted-foreground">{user?.username}</span>
-            <Badge variant="secondary">{user?.role}</Badge>
+            <Badge className="bg-sky-100 text-sky-700 hover:bg-sky-100">{user?.role}</Badge>
             <Button variant="ghost" size="sm" onClick={handleLogout}>
               <LogOut className="size-4" />
               Salir
             </Button>
           </div>
         </div>
+        {/* Franja decorativa rosa → azul cielo bajo el header */}
+        <div className="h-0.5 bg-gradient-to-r from-pink-400 via-pink-200 to-sky-400" />
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6">

@@ -37,9 +37,12 @@ export function LoginPage() {
   })
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
-      <Card className="w-full max-w-sm">
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-pink-100 via-white to-sky-100 px-4">
+      <Card className="w-full max-w-sm shadow-xl">
         <CardHeader>
+          <div className="mb-2 flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-pink-500 to-sky-400 text-lg font-bold text-white shadow-md">
+            SB
+          </div>
           <CardTitle className="text-2xl">Smart Bakery</CardTitle>
           <CardDescription>Inicia sesión para continuar.</CardDescription>
         </CardHeader>

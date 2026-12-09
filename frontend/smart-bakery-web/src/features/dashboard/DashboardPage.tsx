@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ComponentType } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Bar,
@@ -15,6 +15,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { CalendarDays, CircleDollarSign, Package, PiggyBank, ShoppingCart } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { NativeSelect } from '@/components/ui/native-select'
 import { dashboardService } from '@/services/dashboardService'
@@ -23,7 +24,8 @@ import type { DashboardSummaryDto } from '@/types/dashboard'
 
 const currency = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' })
 
-const CHART_COLORS = ['#f59e0b', '#10b981', '#3b82f6', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6']
+// Paleta rosa + azul cielo para las gráficas.
+const CHART_COLORS = ['#ec4899', '#38bdf8', '#f472b6', '#0ea5e9', '#f9a8d4', '#7dd3fc', '#be185d']
 
 // Rango de fechas para las gráficas (7/30/90 días hacia atrás, en UTC).
 const RANGES = [
@@ -43,11 +45,24 @@ function formatDay(isoDate: string): string {
   return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('es-MX', { day: '2-digit', month: 'short' })
 }
 
-function KpiCard({ title, value }: { title: string; value: string }) {
+function KpiCard({
+  title,
+  value,
+  icon: Icon,
+  iconClassName,
+}: {
+  title: string
+  value: string
+  icon: ComponentType<{ className?: string }>
+  iconClassName: string
+}) {
   return (
     <Card>
-      <CardHeader className="pb-2">
+      <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardDescription>{title}</CardDescription>
+        <span className={`flex size-8 items-center justify-center rounded-lg ${iconClassName}`}>
+          <Icon className="size-4" />
+        </span>
       </CardHeader>
       <CardContent>
         <p className="text-2xl font-semibold">{value}</p>
@@ -116,14 +131,36 @@ export function DashboardPage() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <KpiCard title="Ventas hoy" value={summary ? String(summary.salesToday) : '—'} />
-        <KpiCard title="Ingresos hoy" value={summary ? currency.format(summary.revenueToday) : '—'} />
-        <KpiCard title="Ventas del mes" value={summary ? String(summary.salesThisMonth) : '—'} />
+        <KpiCard
+          title="Ventas hoy"
+          value={summary ? String(summary.salesToday) : '—'}
+          icon={ShoppingCart}
+          iconClassName="bg-pink-100 text-pink-600"
+        />
+        <KpiCard
+          title="Ingresos hoy"
+          value={summary ? currency.format(summary.revenueToday) : '—'}
+          icon={CircleDollarSign}
+          iconClassName="bg-sky-100 text-sky-600"
+        />
+        <KpiCard
+          title="Ventas del mes"
+          value={summary ? String(summary.salesThisMonth) : '—'}
+          icon={CalendarDays}
+          iconClassName="bg-rose-100 text-rose-600"
+        />
         <KpiCard
           title="Ingresos del mes"
           value={summary ? currency.format(summary.revenueThisMonth) : '—'}
+          icon={PiggyBank}
+          iconClassName="bg-cyan-100 text-cyan-600"
         />
-        <KpiCard title="Productos activos" value={summary ? String(summary.activeProducts) : '—'} />
+        <KpiCard
+          title="Productos activos"
+          value={summary ? String(summary.activeProducts) : '—'}
+          icon={Package}
+          iconClassName="bg-fuchsia-100 text-fuchsia-600"
+        />
       </div>
 
       {chartError && (
@@ -157,7 +194,7 @@ export function DashboardPage() {
                     formatter={(value) => [currency.format(Number(value)), 'Ingresos']}
                     labelFormatter={(label) => formatDay(String(label))}
                   />
-                  <Line type="monotone" dataKey="revenue" stroke="#f59e0b" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="revenue" stroke="#ec4899" strokeWidth={2.5} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </CardContent>
@@ -176,7 +213,7 @@ export function DashboardPage() {
                     <XAxis type="number" fontSize={12} allowDecimals={false} />
                     <YAxis type="category" dataKey="productName" width={140} fontSize={12} />
                     <Tooltip formatter={(value) => [String(value), 'Unidades']} />
-                    <Bar dataKey="quantitySold" fill="#f59e0b" radius={[0, 4, 4, 0]} />
+                    <Bar dataKey="quantitySold" fill="#38bdf8" radius={[0, 4, 4, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </CardContent>

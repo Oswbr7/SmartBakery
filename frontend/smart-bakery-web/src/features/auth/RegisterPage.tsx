@@ -33,9 +33,12 @@ export function RegisterPage() {
   })
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
-      <Card className="w-full max-w-sm">
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-sky-100 via-white to-pink-100 px-4">
+      <Card className="w-full max-w-sm shadow-xl">
         <CardHeader>
+          <div className="mb-2 flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-pink-500 text-lg font-bold text-white shadow-md">
+            SB
+          </div>
           <CardTitle className="text-2xl">Crear cuenta</CardTitle>
           <CardDescription>El rol inicial es Employee.</CardDescription>
         </CardHeader>
