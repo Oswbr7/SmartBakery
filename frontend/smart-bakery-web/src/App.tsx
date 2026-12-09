@@ -5,6 +5,7 @@ import { ProtectedRoute } from '@/routes/ProtectedRoute'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
 import { CategoriesPage } from '@/features/categories/CategoriesPage'
+import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { ProductsPage } from '@/features/products/ProductsPage'
 import { SalesPage } from '@/features/sales/SalesPage'
 
@@ -20,7 +21,8 @@ function App() {
 
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
-              <Route path="/" element={<Navigate to="/products" replace />} />
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/products" element={<ProductsPage />} />
               <Route path="/categories" element={<CategoriesPage />} />
               <Route path="/sales" element={<SalesPage />} />

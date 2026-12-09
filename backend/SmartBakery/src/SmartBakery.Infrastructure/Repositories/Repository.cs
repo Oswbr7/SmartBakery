@@ -56,6 +56,9 @@ public sealed class Repository<T>(AppDbContext context) : IRepository<T> where T
     public async Task<bool> AnyAsync(Expression<Func<T, bool>> predicate, CancellationToken cancellationToken = default) =>
         await Set.AnyAsync(predicate, cancellationToken);
 
+    public async Task<int> CountAsync(Expression<Func<T, bool>> predicate, CancellationToken cancellationToken = default) =>
+        await Set.CountAsync(predicate, cancellationToken);
+
     public void Add(T entity) => Set.Add(entity);
 
     public void Update(T entity) => Set.Update(entity);

@@ -24,6 +24,17 @@ export function AppLayout() {
             <span className="text-lg font-semibold">Smart Bakery</span>
             <nav className="flex items-center gap-1">
               <NavLink
+                to="/dashboard"
+                className={({ isActive }) =>
+                  cn(
+                    'rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground',
+                    isActive && 'bg-accent text-foreground',
+                  )
+                }
+              >
+                Dashboard
+              </NavLink>
+              <NavLink
                 to="/products"
                 className={({ isActive }) =>
                   cn(

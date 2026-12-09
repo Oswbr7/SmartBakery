@@ -29,6 +29,8 @@ public interface IRepository<T> where T : Entity
 
     Task<bool> AnyAsync(Expression<Func<T, bool>> predicate, CancellationToken cancellationToken = default);
 
+    Task<int> CountAsync(Expression<Func<T, bool>> predicate, CancellationToken cancellationToken = default);
+
     void Add(T entity);
 
     void Update(T entity);
