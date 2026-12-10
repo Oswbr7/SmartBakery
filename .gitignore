@@ -38,5 +38,6 @@ mlruns/
 
 # Modelos y datasets generados (se versionan aparte)
 ml-service/models/**/*.joblib
+ml-service/models/**/*.metadata.json
 ml-service/datasets/**/*.csv
 !ml-service/datasets/**/.gitkeep
