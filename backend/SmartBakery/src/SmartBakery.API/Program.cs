@@ -5,6 +5,7 @@ using SmartBakery.API.Middleware;
 using SmartBakery.Application;
 using SmartBakery.Infrastructure;
 using SmartBakery.Infrastructure.Authentication;
+using SmartBakery.Infrastructure.MachineLearning;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,8 +29,11 @@ if (jwtOptions is null || string.IsNullOrWhiteSpace(jwtOptions.Secret) || jwtOpt
         "Run: dotnet user-secrets set \"Jwt:Secret\" \"<random-secret-of-at-least-32-chars>\" --project src/SmartBakery.API");
 }
 
+var mlOptions = builder.Configuration.GetSection(MachineLearningOptions.SectionName).Get<MachineLearningOptions>()
+    ?? new MachineLearningOptions { BaseUrl = "http://localhost:8000" };
+
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure(connectionString, jwtOptions);
+builder.Services.AddInfrastructure(connectionString, jwtOptions, mlOptions);
 
 const string FrontendCorsPolicy = "Frontend";
 

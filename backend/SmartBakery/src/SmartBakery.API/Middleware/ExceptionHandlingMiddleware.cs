@@ -35,6 +35,8 @@ public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Ex
                 (StatusCodes.Status401Unauthorized, unauthorizedException.Message, null),
             ConflictException conflictException =>
                 (StatusCodes.Status409Conflict, conflictException.Message, null),
+            MachineLearningException mlException =>
+                (StatusCodes.Status502BadGateway, mlException.Message, null),
             DomainException domainException =>
                 (StatusCodes.Status400BadRequest, domainException.Message, null),
             _ =>

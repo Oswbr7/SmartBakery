@@ -14,6 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\SmartBakery.Application\SmartBakery.Application.csproj" />
     <ProjectReference Include="..\..\src\SmartBakery.Domain\SmartBakery.Domain.csproj" />
+    <ProjectReference Include="..\..\src\SmartBakery.Infrastructure\SmartBakery.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>
