@@ -41,3 +41,4 @@ ml-service/models/**/*.joblib
 ml-service/models/**/*.metadata.json
 ml-service/datasets/**/*.csv
 !ml-service/datasets/**/.gitkeep
+ml-service/datasets/**/*.sql
