@@ -1,12 +1,16 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
+using NSubstitute;
 using SmartBakery.Application.Auth;
+using SmartBakery.Application.Common.Interfaces;
 using SmartBakery.Infrastructure.Persistence;
 
 namespace SmartBakery.IntegrationTests;
@@ -40,6 +44,23 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>, IAsyncLifet
         // definir las variables aquí (antes del primer CreateClient) es seguro.
         Environment.SetEnvironmentVariable("ConnectionStrings__DefaultConnection", testConnectionString);
         Environment.SetEnvironmentVariable("Jwt__Secret", "integration-tests-secret-key-0123456789abcdef");
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        // Los tests de integración no dependen de que el proceso Python esté
+        // levantado: se sustituye IMachineLearningClient por un stub NSubstitute.
+        builder.ConfigureServices(services =>
+        {
+            var mlClient = Substitute.For<IMachineLearningClient>();
+            mlClient.GetModelInfoAsync(Arg.Any<CancellationToken>())
+                .Returns(new MachineLearningModelInfo("v-test", "random_forest", DateTimeOffset.UtcNow, "2026-05-12T00:00:00", "val_mae"));
+            mlClient.PredictAsync(Arg.Any<Guid>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
+                .Returns(new MachineLearningPrediction(20.4m, "v-test", "random_forest"));
+
+            services.RemoveAll<IMachineLearningClient>();
+            services.AddSingleton(mlClient);
+        });
     }
 
     public async ValueTask InitializeAsync()

@@ -25,6 +25,7 @@ public interface IRepository<T> where T : Entity
         int page,
         int pageSize,
         CancellationToken cancellationToken = default,
+        bool descending = false,
         params Expression<Func<T, object?>>[] includes);
 
     Task<bool> AnyAsync(Expression<Func<T, bool>> predicate, CancellationToken cancellationToken = default);

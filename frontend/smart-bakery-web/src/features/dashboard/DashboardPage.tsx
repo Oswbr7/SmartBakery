@@ -16,9 +16,11 @@ import {
   YAxis,
 } from 'recharts'
 import { CalendarDays, CircleDollarSign, Package, PiggyBank, ShoppingCart } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { NativeSelect } from '@/components/ui/native-select'
 import { dashboardService } from '@/services/dashboardService'
+import { predictionService } from '@/services/predictionService'
 import { getApiErrorMessage } from '@/lib/api'
 import type { DashboardSummaryDto } from '@/types/dashboard'
 
@@ -40,6 +42,8 @@ function rangeParams(days: number) {
   from.setDate(from.getDate() - days)
   return { from: from.toISOString(), to: to.toISOString() }
 }
+
+const TOMORROW = new Date(Date.now() + 86400000).toISOString().slice(0, 10)
 
 function formatDay(isoDate: string): string {
   return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('es-MX', { day: '2-digit', month: 'short' })
@@ -97,6 +101,19 @@ export function DashboardPage() {
 
   const summary: DashboardSummaryDto | undefined = summaryQuery.data
   const hasSales = (overTimeQuery.data?.length ?? 0) > 0
+
+  // Demanda predicha para mañana de los 5 productos más vendidos.
+  const topProductIds = (topProductsQuery.data ?? []).slice(0, 5).map((p) => p.productId)
+  const tomorrow = TOMORROW
+  const tomorrowLabel = new Date(`${tomorrow}T00:00:00`).toLocaleDateString('es-MX', { dateStyle: 'full' })
+
+  const predictionsQuery = useQuery({
+    queryKey: ['predictions', 'batch', tomorrow, topProductIds.join(',')],
+    queryFn: () => predictionService.createBatch(tomorrow, topProductIds),
+    enabled: topProductIds.length > 0,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  })
 
   const chartError =
     overTimeQuery.isError || topProductsQuery.isError || byCategoryQuery.isError
@@ -242,6 +259,45 @@ export function DashboardPage() {
                     <Legend />
                   </PieChart>
                 </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Demanda predicha para mañana</CardTitle>
+                <CardDescription>
+                  Unidades estimadas por el modelo ML para {tomorrowLabel}.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {predictionsQuery.isLoading && (
+                  <p className="text-sm text-muted-foreground">Calculando predicciones…</p>
+                )}
+                {predictionsQuery.isError && (
+                  <p className="text-sm text-muted-foreground">
+                    El servicio de predicciones no está disponible. Inicia el ML service en el puerto 8000.
+                  </p>
+                )}
+                {predictionsQuery.data && (
+                  <div className="space-y-3">
+                    <div className="space-y-2">
+                      {predictionsQuery.data.predictions.map((item) => {
+                        const name = topProductsQuery.data?.find((p) => p.productId === item.productId)?.productName ?? item.productId
+                        return (
+                          <div key={item.productId} className="flex items-center justify-between rounded-md bg-pink-50/70 px-3 py-2">
+                            <span className="text-sm font-medium">{name}</span>
+                            <span className="text-sm font-semibold text-pink-700">
+                              {item.predictedQuantity.toFixed(1)} uds.
+                            </span>
+                          </div>
+                        )
+                      })}
+                    </div>
+                    <Badge className="bg-sky-100 text-sky-700 hover:bg-sky-100">
+                      Modelo {predictionsQuery.data.predictions[0]?.modelVersion}
+                    </Badge>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>

@@ -64,7 +64,7 @@ public class DashboardEndpointTests(AuthApiFactory factory)
         Assert.Contains(overTime!, point => point.Quantity >= 3 && point.Revenue >= 600m);
 
         var topProducts = await _client.GetFromJsonAsync<List<TopProductDto>>(
-            "/api/v1/dashboard/top-products", TestContext.Current.CancellationToken);
+            "/api/v1/dashboard/top-products?limit=50", TestContext.Current.CancellationToken);
         Assert.Contains(topProducts!, p => p.ProductId == productId && p.QuantitySold >= 3);
 
         var byCategory = await _client.GetFromJsonAsync<List<SalesByCategoryDto>>(

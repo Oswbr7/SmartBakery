@@ -6,6 +6,7 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
 import { CategoriesPage } from '@/features/categories/CategoriesPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
+import { PredictionsPage } from '@/features/predictions/PredictionsPage'
 import { ProductsPage } from '@/features/products/ProductsPage'
 import { SalesPage } from '@/features/sales/SalesPage'
 
@@ -26,6 +27,7 @@ function App() {
               <Route path="/products" element={<ProductsPage />} />
               <Route path="/categories" element={<CategoriesPage />} />
               <Route path="/sales" element={<SalesPage />} />
+              <Route path="/predictions" element={<PredictionsPage />} />
             </Route>
           </Route>
 

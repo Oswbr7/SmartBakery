@@ -1,0 +1,56 @@
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SmartBakery.Application.Common.Pagination;
+using SmartBakery.Application.Predictions;
+using SmartBakery.Application.Predictions.Commands;
+using SmartBakery.Application.Predictions.Queries;
+
+namespace SmartBakery.API.Controllers;
+
+/// <summary>
+/// Predicciones de demanda. Generar y consultar está permitido para cualquier
+/// usuario autenticado (Admin y Employee, Docs/Architecture.md §26).
+/// </summary>
+[ApiController]
+[Authorize]
+[Route("api/v1/[controller]")]
+public sealed class PredictionsController(ISender sender) : ControllerBase
+{
+    public sealed record CreatePredictionRequest(Guid ProductId, DateOnly Date);
+    public sealed record CreateBatchRequest(DateOnly Date, IReadOnlyList<Guid> ProductIds);
+
+    [HttpGet]
+    public async Task<ActionResult<PagedResult<PredictionDto>>> GetPredictions(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] Guid? productId = null,
+        [FromQuery] DateOnly? from = null,
+        [FromQuery] DateOnly? to = null,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await sender.Send(new GetPredictionsQuery(page, pageSize, productId, from, to), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<PredictionDto>> GetPredictionById(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new GetPredictionByIdQuery(id), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<PredictionDto>> CreatePrediction(CreatePredictionRequest request, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new RequestPredictionCommand(request.ProductId, request.Date), cancellationToken);
+        return CreatedAtAction(nameof(GetPredictionById), new { id = result.Id }, result);
+    }
+
+    [HttpPost("batch")]
+    public async Task<ActionResult<BatchPredictionsDto>> CreateBatch(CreateBatchRequest request, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new RequestPredictionBatchCommand(request.Date, request.ProductIds), cancellationToken);
+        return Ok(result);
+    }
+}

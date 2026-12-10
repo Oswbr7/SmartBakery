@@ -47,6 +47,9 @@ export function AppLayout() {
               <NavLink to="/sales" className={navLinkClass}>
                 Ventas
               </NavLink>
+              <NavLink to="/predictions" className={navLinkClass}>
+                Predicciones
+              </NavLink>
             </nav>
           </div>
 

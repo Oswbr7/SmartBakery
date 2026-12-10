@@ -36,6 +36,7 @@ public sealed class Repository<T>(AppDbContext context) : IRepository<T> where T
         int page,
         int pageSize,
         CancellationToken cancellationToken = default,
+        bool descending = false,
         params Expression<Func<T, object?>>[] includes)
     {
         var query = WithIncludes(Set.AsNoTracking(), includes);
@@ -44,8 +45,9 @@ public sealed class Repository<T>(AppDbContext context) : IRepository<T> where T
 
         var totalCount = await query.CountAsync(cancellationToken);
 
+        query = descending ? query.OrderByDescending(orderBy) : query.OrderBy(orderBy);
+
         var items = await query
-            .OrderBy(orderBy)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);
