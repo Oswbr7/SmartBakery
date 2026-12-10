@@ -151,9 +151,15 @@ def next_day_feature_row(
         history["date"].iloc[0], target_date - pd.Timedelta(days=1), freq="D"
     )
     if len(expected) != len(history):
-        raise ValueError(
-            "El historial tiene huecos o no llega hasta el día previo a la predicción."
+        # Si hay días sin registros o se predice más allá del último día del
+        # historial, esos días sin venta cuentan como 0 unidades.
+        padded = (
+            expected.to_frame(name="date")
+            .merge(history[["date", "quantity"]], on="date", how="left")
+            .fillna({"quantity": 0.0})
         )
+        padded["product_id"] = product_id
+        history = padded
 
     # Fila centinela con quantity=NaN: solo sirve para calcular sus features;
     # los lags/rolling usan únicamente el historial real.

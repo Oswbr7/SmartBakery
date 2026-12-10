@@ -123,6 +123,12 @@ def test_train_and_predict_pipeline(synthetic_frames, tmp_path):
     assert isinstance(prediction, float)
     assert prediction >= 0.0
 
+    # Predecir MÁS ALLÁ del fin del dataset rellena los días sin datos con 0
+    # en lugar de fallar (caso normal al predecir próximos días).
+    future_prediction = predict_quantity(loaded, daily, product_id, date(2026, 3, 22))
+    assert isinstance(future_prediction, float)
+    assert future_prediction >= 0.0
+
 
 def test_predictor_requires_30_days_of_history(synthetic_frames):
     _, products, promotions, sales, items = synthetic_frames
