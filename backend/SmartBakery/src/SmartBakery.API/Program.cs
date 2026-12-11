@@ -41,7 +41,10 @@ const string FrontendCorsPolicy = "Frontend";
 builder.Services.AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
-builder.Services.AddHealthChecks();
+
+// Health check real: además de que la app responde, verifica conectividad con PostgreSQL.
+builder.Services.AddHealthChecks()
+    .AddNpgSql(connectionString);
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
