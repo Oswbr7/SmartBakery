@@ -525,23 +525,58 @@ model_versions
 | Campo           | Tipo         | Restricciones |
 | --------------- | ------------ | ------------- |
 | id              | UUID         | PK            |
-| version         | VARCHAR(50)  | NOT NULL      |
+| version         | VARCHAR(50)  | NOT NULL, UNIQUE |
 | algorithm       | VARCHAR(100) | NOT NULL      |
-| dataset_version | VARCHAR(100) | NOT NULL      |
+| dataset_version | VARCHAR(100) | NOT NULL (huella SHA-256 del dataset) |
 | model_path      | TEXT         | NOT NULL      |
 | status          | VARCHAR(30)  | NOT NULL      |
-| training_date   | TIMESTAMP    | NOT NULL      |
-| is_production   | BOOLEAN      | NOT NULL      |
-| created_at      | TIMESTAMP    | NOT NULL      |
+| mae             | DOUBLE PRECISION | NULL      |
+| rmse            | DOUBLE PRECISION | NULL      |
+| r2              | DOUBLE PRECISION | NULL      |
+| training_date   | TIMESTAMPTZ  | NOT NULL      |
+| created_at      | TIMESTAMPTZ  | NOT NULL      |
+
+Notas de implementación:
+
+* `is_production` es una propiedad derivada (`status = 'Production'`), no una columna.
+* Un índice único parcial (`ux_model_versions_single_production`) garantiza que exista **a lo sumo un modelo en producción**.
+* Las métricas (`mae`, `rmse`, `r2`) son nullable para modelos registrados antes de la Fase 11.
 
 Estados:
 
 ```text
-Candidate
-Production
-Rejected
-Retired
+Candidate → Production → Retired
+Candidate → Rejected
 ```
+
+---
+
+## Experiments (implementado en Fase 12)
+
+Representa el registro de cada entrenamiento (Fase 12, MLOps).
+
+### Tabla
+
+```text
+experiments
+```
+
+### Campos
+
+| Campo               | Tipo         | Restricciones |
+| ------------------- | ------------ | ------------- |
+| id                  | UUID         | PK            |
+| name                | VARCHAR(100) | NOT NULL      |
+| dataset_version     | VARCHAR(100) | NOT NULL      |
+| rows                | INTEGER      | NOT NULL (> 0)|
+| best_algorithm      | VARCHAR(100) | NOT NULL      |
+| features_json       | JSONB        | NOT NULL      |
+| hyperparameters_json| JSONB        | NOT NULL      |
+| metrics_json        | JSONB        | NOT NULL      |
+| created_at          | TIMESTAMPTZ  | NOT NULL      |
+
+Las columnas JSONB evitan crear tablas por cada hiperparámetro y permiten consultar
+métricas o parámetros directamente desde SQL.
 
 ---
 

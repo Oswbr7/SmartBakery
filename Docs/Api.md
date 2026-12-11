@@ -666,7 +666,7 @@ Registrar una venta.
 ```json
 {
   "saleDate": "2026-10-01T16:30:00Z",
-  "promotionId": "uuid",
+  "discountAmount": 70.00,
   "items": [
     {
       "productId": "uuid",
@@ -675,6 +675,10 @@ Registrar una venta.
   ]
 }
 ```
+
+`userId` se toma automáticamente del token JWT (no se envía en el body).
+`saleDate` debe expresarse en UTC. Las promociones automáticas por
+`promotionId` quedan fuera del MVP: los descuentos se indican explícitamente.
 
 El backend será responsable de:
 
@@ -951,9 +955,11 @@ Generar predicciones para múltiples productos.
 
 # 39. Model Versions
 
+Todos los endpoints de `/api/v1/models` requieren rol **Admin**.
+
 ## GET /api/v1/models
 
-Obtener modelos registrados.
+Obtener el historial de versiones registradas en PostgreSQL (más recientes primero).
 
 ### Response
 
@@ -961,41 +967,57 @@ Obtener modelos registrados.
 [
   {
     "id": "uuid",
-    "version": "v3",
-    "algorithm": "RandomForest",
-    "mae": 3.91,
-    "rmse": 5.42,
-    "r2": 0.83,
-    "datasetVersion": "sales_2026_09",
-    "status": "Production",
-    "trainingDate": "2026-10-01T10:00:00Z"
+    "version": "v2",
+    "algorithm": "random_forest",
+    "status": "Candidate",
+    "mae": 2.4943,
+    "rmse": 3.2717,
+    "r2": 0.6343,
+    "trainingDate": "2026-12-11T16:55:39Z"
   }
 ]
 ```
 
 ---
 
-# 40. GET /api/v1/models/{id}
+## GET /api/v1/models/current
 
-Obtener detalles de un modelo.
-
----
-
-# 41. GET /api/v1/models/production
-
-Obtener el modelo actualmente en producción.
+Información del modelo activo en el ML Service de Python.
 
 ### Response
 
 ```json
 {
-  "id": "uuid",
-  "version": "v3",
-  "algorithm": "RandomForest",
-  "mae": 3.91,
-  "rmse": 5.42,
-  "r2": 0.83,
-  "status": "Production"
+  "version": "v1",
+  "algorithm": "random_forest",
+  "trainedAt": "2026-12-10T16:25:16Z",
+  "trainEndDate": "2026-05-12T00:00:00",
+  "bestBy": "val_mae"
+}
+```
+
+---
+
+## GET /api/v1/models/metrics
+
+Métricas de validación y test de todos los modelos comparados en el último entrenamiento del modelo activo.
+
+### Response
+
+```json
+{
+  "version": "v1",
+  "bestModel": "random_forest",
+  "metrics": {
+    "random_forest": {
+      "val": { "mae": 2.556, "rmse": 3.371, "r2": 0.621 },
+      "test": { "mae": 2.494, "rmse": 3.272, "r2": 0.634 }
+    },
+    "baseline_7d_avg": {
+      "val": { "mae": 2.892, "rmse": 3.747, "r2": 0.533 },
+      "test": { "mae": 2.842, "rmse": 3.646, "r2": 0.546 }
+    }
+  }
 }
 ```
 
@@ -1003,7 +1025,7 @@ Obtener el modelo actualmente en producción.
 
 # 42. POST /api/v1/models/train
 
-Solicitar entrenamiento.
+Entrena en el ML Service y registra el resultado como **Candidate** en PostgreSQL (no cambia el modelo activo).
 
 ### Authorization
 
@@ -1013,59 +1035,22 @@ Admin
 
 ### Request
 
-```json
-{
-  "datasetVersion": "sales_2026_10",
-  "algorithm": "RandomForest"
-}
-```
+Sin body (opcionalmente `POST /train` en Python acepta `rf_estimators` y `seed` por query string).
 
-### Flow
-
-```text
-.NET
-  ↓
-Python /train
-  ↓
-Dataset
-  ↓
-Feature Engineering
-  ↓
-Training
-  ↓
-Evaluation
-  ↓
-Model Artifact
-  ↓
-Metrics
-  ↓
-.NET
-  ↓
-ModelVersion
-```
-
----
-
-# 43. Training response
+### Response
 
 ```json
 {
-  "modelVersion": "v4",
-  "algorithm": "RandomForest",
-  "mae": 3.72,
-  "rmse": 5.11,
-  "r2": 0.85,
-  "status": "Candidate"
+  "id": "uuid",
+  "version": "v2",
+  "algorithm": "random_forest",
+  "status": "Candidate",
+  "mae": 2.4943,
+  "rmse": 3.2717,
+  "r2": 0.6343,
+  "trainingDate": "2026-12-11T16:55:39Z"
 }
 ```
-
-Un modelo recién entrenado será inicialmente:
-
-```text
-Candidate
-```
-
-No deberá convertirse automáticamente en producción sin pasar por el proceso de evaluación definido.
 
 ---
 
@@ -1073,220 +1058,96 @@ No deberá convertirse automáticamente en producción sin pasar por el proceso 
 
 Promover un modelo candidato a producción.
 
-### Authorization
+### Regla de negocio
 
 ```text
-Admin
+candidate.mae < production.mae
 ```
 
-### Preconditions
-
-```text
-Model exists
-Model status = Candidate
-Metrics available
-Artifact valid
-Evaluation successful
-```
+Si el candidato empata o empeora el MAE de producción, devuelve `400`.
+Si tiene éxito, Python activa el artefacto, el candidato pasa a `Production`
+y el modelo anterior pasa a `Retired`.
 
 ### Response
 
 ```json
 {
-  "modelVersion": "v4",
-  "previousProductionVersion": "v3",
-  "status": "Production"
+  "id": "uuid",
+  "version": "v2",
+  "algorithm": "random_forest",
+  "status": "Production",
+  "mae": 2.4943,
+  "rmse": 3.2717,
+  "r2": 0.6343,
+  "trainingDate": "2026-12-11T16:55:39Z"
 }
-```
-
-El modelo anterior deberá pasar a:
-
-```text
-Retired
 ```
 
 ---
 
 # 45. POST /api/v1/models/{id}/reject
 
-Rechazar un modelo candidato.
+Rechazar un modelo candidato (estado `Rejected` y artefacto movido a `models/rejected/`). Mismo DTO de respuesta que `/train` y `/promote`.
 
-### Authorization
+---
 
-```text
-Admin
-```
+# 46. MLOps: Experimentos y Monitoreo
 
-### Response
+## GET /api/v1/models/experiments?page=1&pageSize=20
+
+Historial paginado de entrenamientos registrados (con `features`, `hyperparameters` y `metrics` completos).
+
+## GET /api/v1/models/monitoring
+
+Compara predicciones pasadas contra las unidades realmente vendidas:
 
 ```json
 {
-  "modelVersion": "v4",
-  "status": "Rejected"
+  "comparedPredictions": 12,
+  "daysWithSales": 10,
+  "mae": 1.85,
+  "rmse": 2.40,
+  "meanError": 0.32,
+  "withinOneUnitPercent": 66.7
 }
 ```
 
 ---
 
-# 46. Python ML API
+# 47. Python ML API (interna)
 
-La API Python será interna.
+La API Python es interna: solo la consume .NET mediante `IMachineLearningClient`.
 
-No deberá exponerse directamente al navegador.
-
-```text
-React
-  X
-  │
-  └──── No direct access
-             │
-             ▼
-        Python API
-```
-
-La comunicación será:
-
-```text
-.NET
- ↓
-Python
-```
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/health` | Estado del servicio, `modelLoaded`, `modelVersion` y `algorithm` |
+| POST | `/predict` | Body `{ "productId": "uuid", "date": "2026-10-15" }` → `{ "prediction": 20.4, "modelVersion": "v1", "algorithm": "random_forest" }` |
+| POST | `/train` | Entrena y guarda un candidato; devuelve `version`, `algorithm`, `rows`, `metrics`, `datasetVersion` (SHA-256), `features` e `hyperparameters` |
+| GET | `/model` | Modelo de producción activo |
+| GET | `/metrics` | Métricas del modelo activo |
+| POST | `/models/{version}/promote` | Mueve el candidato a `production/` y lo activa |
+| POST | `/models/{version}/reject` | Mueve el candidato a `rejected/` |
 
 ---
 
-# 47. GET /health
+# 53. Error response (.NET)
 
-Endpoint de health check.
-
-### Response
+Formato estándar de errores en la API .NET:
 
 ```json
 {
-  "status": "healthy"
-}
-```
-
----
-
-# 48. GET /model
-
-Obtener información del modelo cargado.
-
-### Response
-
-```json
-{
-  "version": "v3",
-  "algorithm": "RandomForest",
-  "status": "loaded"
-}
-```
-
----
-
-# 49. POST /predict
-
-Endpoint interno de predicción.
-
-### Request
-
-```json
-{
-  "productId": "uuid",
-  "date": "2026-10-15"
-}
-```
-
-La API deberá obtener o recibir las features necesarias.
-
----
-
-# 50. Prediction response
-
-```json
-{
-  "prediction": 20.4,
-  "modelVersion": "v3"
-}
-```
-
----
-
-# 51. POST /train
-
-Endpoint interno de entrenamiento.
-
-### Request
-
-```json
-{
-  "datasetVersion": "sales_2026_10",
-  "algorithm": "RandomForest"
-}
-```
-
-### Response
-
-```json
-{
-  "modelVersion": "v4",
-  "algorithm": "RandomForest",
-  "metrics": {
-    "mae": 3.72,
-    "rmse": 5.11,
-    "r2": 0.85
-  },
-  "artifactPath": "models/model_v4.joblib"
-}
-```
-
----
-
-# 52. GET /metrics
-
-Obtener métricas del modelo cargado.
-
-### Response
-
-```json
-{
-  "modelVersion": "v3",
-  "metrics": {
-    "mae": 3.91,
-    "rmse": 5.42,
-    "r2": 0.83
+  "status": 400,
+  "message": "One or more validation errors occurred.",
+  "errors": {
+    "Price": [
+      "Price must be greater than '0'."
+    ]
   }
 }
 ```
 
----
-
-# 53. Error response
-
-Todas las APIs deberán utilizar un formato consistente de errores.
-
-Formato:
-
-```json
-{
-  "type": "https://smart-bakery/errors/validation",
-  "title": "Validation error",
-  "status": 400,
-  "detail": "One or more validation errors occurred.",
-  "errors": {
-    "price": [
-      "Price must be greater than or equal to 0."
-    ]
-  },
-  "traceId": "00-abc123"
-}
-```
-
-El backend puede basarse en:
-
-```text
-RFC 7807 Problem Details
-```
+- `errors` viene vacío (`{}`) cuando el error no es de validación por campo.
+- El ML Service devuelve errores en el formato nativo de FastAPI: `{ "detail": "..." }`, que .NET envuelve en un `502 Bad Gateway`.
 
 ---
 

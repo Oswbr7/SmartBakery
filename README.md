@@ -1,53 +1,110 @@
 # Smart Bakery
 
-Plataforma web para la gestión de una pastelería con predicción de demanda mediante Machine Learning.
+[![CI](https://github.com/Oswbr7/SmartBakery/actions/workflows/ci.yml/badge.svg)](https://github.com/Oswbr7/SmartBakery/actions/workflows/ci.yml)
 
-Documentación completa en [`Docs/`](Docs/).
+Plataforma web para la gestión de una pastelería (productos, categorías, ventas y dashboard) con **predicción de demanda mediante Machine Learning** y un ciclo de vida MLOps completo (candidatos, promoción por MAE, tracking de experimentos y monitoreo en producción).
+
+Documentación de diseño en [`Docs/`](Docs/).
+
+## Funcionalidades implementadas
+
+| Módulo | Descripción | Roles |
+|---|---|---|
+| **Auth** | Registro, login con JWT (PBKDF2 para contraseñas) y roles `Admin` / `Employee` | Todos |
+| **Dashboard** | KPIs del día/mes, ventas en el tiempo, top productos, ingresos por categoría y demanda predicha para mañana | Todos |
+| **Productos y Categorías** | CRUD completo, filtros, búsqueda, paginación y activar/desactivar (soft delete) | Lectura: todos · Escritura: Admin |
+| **Ventas** | Registro con carrito, descuentos, historial filtrado por fechas y detalle. El backend calcula los totales y conserva el precio histórico | Todos |
+| **Machine Learning** | Pipeline con estacionalidad, lags y medias móviles sin data leakage; compara baseline (7 días), Linear Regression y Random Forest | Servicio interno |
+| **Predicciones** | Generación individual y por lote, persistencia con trazabilidad del modelo e historial | Todos |
+| **MLOps (Modelos)** | Entrenamiento como *candidato*, promoción si `MAE_candidato < MAE_producción`, rechazo, dataset con huella SHA-256, experimentos en JSONB y monitoreo predicho vs real | Admin |
+
+**Resultados del modelo actual** (dataset sintético de 2 años, split temporal 70/15/15):
+
+| Modelo | Test MAE | Test RMSE | Test R² |
+|---|---|---|---|
+| Baseline (promedio 7 días) | 2.842 | 3.646 | 0.546 |
+| Linear Regression | 2.570 | 3.323 | 0.623 |
+| **Random Forest** | **2.494** | **3.272** | **0.634** |
 
 ## Stack
 
 | Componente | Tecnología | Carpeta | Puerto dev |
 |---|---|---|---|
-| Frontend | React + TypeScript + Vite, TanStack Query, Zustand, React Hook Form, shadcn/ui, Recharts | `frontend/smart-bakery-web` | 5173 |
-| Backend | .NET 10, ASP.NET Core, EF Core, MediatR, FluentValidation, JWT (Clean Architecture) | `backend/SmartBakery` | 5001 (https) / 5000 |
-| ML Service | Python, FastAPI, Pandas, NumPy, Scikit-learn, Joblib | `ml-service` | 8000 |
-| Base de datos | PostgreSQL | — | 5432 |
+| Frontend | React 19 + TypeScript + Vite, TanStack Query, Zustand, React Hook Form + Zod, shadcn/ui, Recharts, Vitest | `frontend/smart-bakery-web` | 5173 |
+| Backend | .NET 10, ASP.NET Core, EF Core, MediatR (CQRS), FluentValidation, JWT, NSubstitute + xUnit v3 | `backend/SmartBakery` | 5001 (https) / 5000 |
+| ML Service | Python 3.12+, FastAPI, Pandas, NumPy, Scikit-learn, Joblib, Ruff, Pytest | `ml-service` | 8000 |
+| Base de datos | PostgreSQL (18 en local; 17 en CI) | — | 5432 |
+
+**Arquitectura**: Modular Monolith con Clean Architecture (`API → Application → Domain ← Infrastructure`). El frontend **solo** se comunica con la API .NET; la API .NET es la única que llama al servicio Python.
 
 ## Prerequisitos
 
 - Git
 - .NET 10 SDK
 - Node.js 20.19+ o 22.12+
-- Python 3.11+
-- PostgreSQL (local)
+- Python 3.12+ (requerido por `numpy 2.5.x`)
+- PostgreSQL local
 
-## Setup
+## Puesta en marcha rápida
+
+### 1. Setup inicial (una sola vez)
 
 ```powershell
 scripts\setup.cmd
 ```
 
-El script verifica prerequisitos, instala paquetes NuGet, dependencias npm y el entorno virtual de Python, crea los `.env` desde `.env.example` e inicializa Git.
+Verifica prerequisitos, restaura paquetes NuGet, instala dependencias npm y crea el `.venv` de Python.
 
-## Levantar servicios
+### 2. Certificado de desarrollo y secretos locales
+
+```powershell
+# Certificado HTTPS confiable para el navegador (evita ERR_CERT_AUTHORITY_INVALID)
+dotnet dev-certs https --trust
+
+cd backend\SmartBakery
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=smart_bakery;Username=postgres;Password=<tu-password>" --project src\SmartBakery.API
+dotnet user-secrets set "Jwt:Secret" "<cadena-aleatoria-de-al-menos-32-caracteres>" --project src\SmartBakery.API
+
+# Migraciones de la base de datos (incluye el seed de roles Admin y Employee)
+dotnet tool restore
+dotnet ef database update --project src\SmartBakery.Infrastructure --startup-project src\SmartBakery.API
+```
+
+### 3. Datos de ejemplo (opcionales)
+
+```powershell
+# Catálogo básico: 4 categorías y 11 productos (idempotente)
+psql -U postgres -d smart_bakery -f backend\SmartBakery\seed-demo-data.sql
+
+# Dataset sintético de 2 años (~20,000 ventas con estacionalidad) y carga a PostgreSQL
+cd ml-service
+.\.venv\Scripts\python -m training.generate_dataset --days 730 --seed 42
+psql -U postgres -d smart_bakery -f datasets\raw\import.sql   # ATENCIÓN: reemplaza catálogo y ventas
+
+# Entrenar el primer modelo (models/production/model_v1.joblib)
+.\.venv\Scripts\python -m training.train
+```
+
+### 4. Levantar servicios
+
+Con los 3 servicios en ventanas separadas:
 
 ```powershell
 scripts\start-dev.cmd
 ```
 
-O manualmente, una terminal por servicio:
+O manualmente (una terminal por servicio):
 
 ```powershell
-# ML Service
+# ML Service (http://localhost:8000/docs)
 cd ml-service
-.\.venv\Scripts\Activate.ps1
-uvicorn app.main:app --reload --port 8000
+.\.venv\Scripts\python -m uvicorn app.main:app --reload --port 8000
 
-# Backend
+# Backend (https://localhost:5001/swagger)
 cd backend\SmartBakery
 dotnet run --project src\SmartBakery.API --launch-profile https
 
-# Frontend
+# Frontend (http://localhost:5173)
 cd frontend\smart-bakery-web
 npm run dev
 ```
@@ -56,33 +113,61 @@ npm run dev
 |---|---|
 | Frontend | http://localhost:5173 |
 | API (Swagger) | https://localhost:5001/swagger |
-| API health | https://localhost:5001/health |
+| API health (app + PostgreSQL) | https://localhost:5001/health |
 | ML (docs) | http://localhost:8000/docs |
-| ML health | http://localhost:8000/health |
+| ML health (modelo cargado) | http://localhost:8000/health |
+
+### 5. Primer uso
+
+1. Entra a `http://localhost:5173/register` y crea tu usuario (por defecto queda como `Employee`).
+2. Para probar funciones de administración, promueve tu usuario en PostgreSQL y **vuelve a iniciar sesión** (el rol viaja en el token JWT):
+
+```sql
+UPDATE users SET role_id = '01920000-0000-7000-8000-000000000001' WHERE email = 'tu@email.com';
+```
 
 ## Tests
 
+**156 tests en total** (106 backend · 25 frontend · 25 ML service). El backend incluye tests de integración contra PostgreSQL real en una base de datos dedicada (`smart_bakery_tests`), con un cliente ML simulado para no depender de Python en CI.
+
 ```powershell
+# Backend (no usar --nologo: el runner Microsoft.Testing.Platform no lo soporta)
 cd backend\SmartBakery ; dotnet test SmartBakery.slnx
-cd frontend\smart-bakery-web ; npm run lint ; npm run test
-cd ml-service ; .\.venv\Scripts\python -m pytest ; .\.venv\Scripts\ruff check .
+
+# Frontend
+cd frontend\smart-bakery-web ; npm run lint ; npm run test ; npm run build
+
+# ML Service
+cd ml-service ; .\.venv\Scripts\python -m pytest ; .\.venv\Scripts\python -m ruff check .
 ```
 
-## Estructura
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) se ejecuta en cada push y PR a `main` con tres jobs en paralelo: backend (con PostgreSQL 17 como service container), frontend (lint + test + build) y ML service (ruff + pytest). El "CD" real queda pendiente hasta definir un destino de despliegue.
+
+## Estructura del repositorio
 
 ```text
-Smart Bakery/
-├── Docs/                       # Especificación, arquitectura, API, DB, ML, MLOps, roadmap
-├── backend/SmartBakery/        # .NET 10 - Clean Architecture
-│   ├── src/  (API, Application, Domain, Infrastructure)
-│   └── tests/ (UnitTests, IntegrationTests)
-├── frontend/smart-bakery-web/  # React + Vite
-├── ml-service/                 # FastAPI + scikit-learn
-│   ├── app/  (api, core, ml, services)
-│   ├── models/ (production, candidates)
-│   ├── datasets/ (raw, processed)
-│   ├── training/
-│   └── tests/
+SmartBakery/
+├── Docs/                       # Especificación, arquitectura, API, DB, ML, MLOps y roadmap
+├── backend/SmartBakery/
+│   ├── src/                    # SmartBakery.API, Application, Domain e Infrastructure
+│   ├── tests/                  # SmartBakery.UnitTests e IntegrationTests
+│   └── seed-demo-data.sql      # Catálogo de ejemplo idempotente
+├── frontend/smart-bakery-web/
+│   ├── src/features/           # auth, dashboard, products, categories, sales, predictions, models
+│   ├── src/components/ui/      # shadcn/ui + NativeSelect
+│   └── tests/                  # Vitest + Testing Library
+├── ml-service/
+│   ├── app/                    # API FastAPI, schemas, features, training, evaluation, prediction
+│   ├── training/               # generate_dataset.py y train.py (CLI)
+│   ├── datasets/raw/           # CSV generados e import.sql (ignorados por git)
+│   └── models/                 # production/, candidates/ y rejected/ (.joblib ignorados)
 ├── scripts/                    # setup y arranque local
-└── .github/workflows/          # CI (Fase 9)
+└── .github/workflows/ci.yml
 ```
+
+## Estado del roadmap
+
+- ✅ **Fases 0–13 y 14 (CI)**: MVP completo + versionado de modelos + MLOps + suite de tests + CI.
+- ⏳ **Opcionales**: Fase 15 (capturas en README) y Fases 16–17 (Docker / Kubernetes).
