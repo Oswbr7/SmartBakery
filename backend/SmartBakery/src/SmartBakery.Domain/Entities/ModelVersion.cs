@@ -25,6 +25,11 @@ public sealed class ModelVersion : Entity, IHasCreatedAt
     public DateTime TrainingDate { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
+    // Métricas de evaluación del modelo candidato (sobre el set de test).
+    public double? Mae { get; private set; }
+    public double? Rmse { get; private set; }
+    public double? R2 { get; private set; }
+
     // Se DERIVA de Status en lugar de guardarse como columna aparte:
     // dos campos que dicen lo mismo pueden terminar contradiciéndose.
     public bool IsProduction => Status == ModelStatus.Production;
@@ -32,15 +37,39 @@ public sealed class ModelVersion : Entity, IHasCreatedAt
     private ModelVersion() { }
 
     // Todo modelo nace como Candidate. Nunca entra directo a producción.
-    public static ModelVersion Create(string version, string algorithm, string datasetVersion, string modelPath, DateTime trainingDate) => new()
+    public static ModelVersion Create(
+        string version,
+        string algorithm,
+        string datasetVersion,
+        string modelPath,
+        DateTime trainingDate,
+        double? mae = null,
+        double? rmse = null,
+        double? r2 = null)
     {
-        Version = Guard.AgainstNullOrWhiteSpace(version, nameof(Version), VersionMaxLength),
-        Algorithm = Guard.AgainstNullOrWhiteSpace(algorithm, nameof(Algorithm), AlgorithmMaxLength),
-        DatasetVersion = Guard.AgainstNullOrWhiteSpace(datasetVersion, nameof(DatasetVersion), DatasetVersionMaxLength),
-        ModelPath = Guard.AgainstNullOrWhiteSpace(modelPath, nameof(ModelPath)),
-        TrainingDate = Guard.AgainstNonUtc(trainingDate, nameof(TrainingDate)),
-        Status = ModelStatus.Candidate
-    };
+        var model = new ModelVersion
+        {
+            Version = Guard.AgainstNullOrWhiteSpace(version, nameof(Version), VersionMaxLength),
+            Algorithm = Guard.AgainstNullOrWhiteSpace(algorithm, nameof(Algorithm), AlgorithmMaxLength),
+            DatasetVersion = Guard.AgainstNullOrWhiteSpace(datasetVersion, nameof(DatasetVersion), DatasetVersionMaxLength),
+            ModelPath = Guard.AgainstNullOrWhiteSpace(modelPath, nameof(ModelPath)),
+            TrainingDate = Guard.AgainstNonUtc(trainingDate, nameof(TrainingDate)),
+            Status = ModelStatus.Candidate
+        };
+
+        model.RecordMetrics(mae, rmse, r2);
+        return model;
+    }
+
+    public void RecordMetrics(double? mae, double? rmse, double? r2)
+    {
+        if (mae is < 0 || rmse is < 0)
+            throw new DomainException("Model metrics cannot be negative.");
+
+        Mae = mae;
+        Rmse = rmse;
+        R2 = r2;
+    }
 
     // Las transiciones válidas forman una pequeña máquina de estados:
     //   Candidate → Production → Retired

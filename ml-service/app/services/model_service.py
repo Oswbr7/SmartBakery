@@ -137,12 +137,23 @@ class ModelService:
             "metrics": self._metadata.get("metrics", {}),
         }
 
+    def _all_model_versions(self) -> list[int]:
+        """Versiones usadas en cualquier carpeta (para nunca reutilizar un número)."""
+        root = self.models_dir.parent
+        numbers = []
+        for folder in ("production", "candidates", "rejected"):
+            for path in (root / folder).glob("model_v*.joblib"):
+                numbers.append(int(path.stem.split("_v")[1]))
+        return sorted(numbers)
+
     def train(self, *, rf_estimators: int = 100, seed: int = 42) -> dict[str, Any]:
-        """Entrena, evalúa, guarda una nueva versión en production y la activa."""
+        """Entrena y guarda un CANDIDATO sin cambiar el modelo en producción.
+
+        La promoción (o rechazo) la decide el backend .NET comparando métricas.
+        """
         self._load_dataset()
         assert self._daily is not None and self._products is not None
 
-        # Promociones necesarias para features (se vuelve a leer junto al resto).
         promotions = pd.read_csv(self.dataset_dir / "promotions.csv")
         df = prepare_training_frame(self._daily, self._products, promotions)
         prices = self._products.set_index("id")["price"].astype(float)
@@ -151,14 +162,14 @@ class ModelService:
             df, prices, promotion_days(promotions), rf_estimators=rf_estimators, random_state=seed
         )
 
-        self.models_dir.mkdir(parents=True, exist_ok=True)
-        existing = [int(p.stem.split("_v")[1]) for p in self.models_dir.glob("model_v*.joblib")]
-        version = max(existing, default=0) + 1
-        model_path = self.models_dir / f"model_v{version}.joblib"
+        version_number = max(self._all_model_versions(), default=0) + 1
+        candidates_dir = self.models_dir.parent / "candidates"
+        candidates_dir.mkdir(parents=True, exist_ok=True)
+        model_path = candidates_dir / f"model_v{version_number}.joblib"
 
         joblib.dump(result.bundle, model_path)
         metadata = {
-            "version": f"v{version}",
+            "version": f"v{version_number}",
             "algorithm": result.best_name,
             "model_path": str(model_path),
             "trained_at": result.bundle["trained_at"],
@@ -170,16 +181,60 @@ class ModelService:
             json.dumps(metadata, indent=2), encoding="utf-8"
         )
 
-        with self._lock:
-            self._bundle = result.bundle
-            self._metadata = metadata
-
         return {
             "version": metadata["version"],
             "algorithm": result.best_name,
             "rows": len(df),
             "metrics": result.metrics_by_model,
         }
+
+    def _candidate_path(self, version: str) -> Path:
+        path = self.models_dir.parent / "candidates" / f"model_{version}.joblib"
+        if not path.exists():
+            raise ModelNotFoundError(f"Candidate '{version}' not found.")
+        return path
+
+    def promote(self, version: str) -> dict[str, Any]:
+        """Mueve un candidato a production y lo activa para futuras predicciones."""
+        with self._lock:
+            candidate_path = self._candidate_path(version)
+            meta_path = candidate_path.with_suffix(".metadata.json")
+            metadata = json.loads(meta_path.read_text(encoding="utf-8"))
+            bundle = joblib.load(candidate_path)
+
+            self.models_dir.mkdir(parents=True, exist_ok=True)
+            target_path = self.models_dir / candidate_path.name
+
+            candidate_path.replace(target_path)
+            candidate_path.with_suffix(".metadata.json").replace(
+                target_path.with_suffix(".metadata.json")
+            )
+
+            bundle["promoted_at"] = pd.Timestamp.now(tz="UTC").isoformat()
+            metadata["model_path"] = str(target_path)
+            target_path.with_suffix(".metadata.json").write_text(
+                json.dumps(metadata, indent=2), encoding="utf-8"
+            )
+            joblib.dump(bundle, target_path)
+
+            self._bundle = bundle
+            self._metadata = metadata
+
+        return self.model_info()
+
+    def reject(self, version: str) -> dict[str, Any]:
+        """Mueve un candidato rechazado fuera de candidates/."""
+        with self._lock:
+            candidate_path = self._candidate_path(version)
+            rejected_dir = self.models_dir.parent / "rejected"
+            rejected_dir.mkdir(parents=True, exist_ok=True)
+
+            candidate_path.replace(rejected_dir / candidate_path.name)
+            candidate_path.with_suffix(".metadata.json").replace(
+                rejected_dir / candidate_path.with_suffix(".metadata.json").name
+            )
+
+        return {"version": version, "status": "rejected"}
 
 
 _service: ModelService | None = None

@@ -13,6 +13,10 @@ public interface IMachineLearningClient
     Task<MachineLearningMetrics> GetMetricsAsync(CancellationToken cancellationToken = default);
 
     Task<MachineLearningTrainingResult> TrainAsync(CancellationToken cancellationToken = default);
+
+    Task<MachineLearningModelInfo> PromoteModelAsync(string version, CancellationToken cancellationToken = default);
+
+    Task RejectModelAsync(string version, CancellationToken cancellationToken = default);
 }
 
 public sealed record MachineLearningPrediction(decimal Prediction, string ModelVersion, string Algorithm);

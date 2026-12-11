@@ -84,10 +84,22 @@ namespace SmartBakery.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("dataset_version");
 
+                    b.Property<double?>("Mae")
+                        .HasColumnType("double precision")
+                        .HasColumnName("mae");
+
                     b.Property<string>("ModelPath")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("model_path");
+
+                    b.Property<double?>("R2")
+                        .HasColumnType("double precision")
+                        .HasColumnName("r2");
+
+                    b.Property<double?>("Rmse")
+                        .HasColumnType("double precision")
+                        .HasColumnName("rmse");
 
                     b.Property<string>("Status")
                         .IsRequired()

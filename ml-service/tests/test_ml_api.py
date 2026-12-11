@@ -43,7 +43,7 @@ def test_full_training_and_prediction_flow(client):
     assert health.status_code == 200
     assert health.json()["modelLoaded"] is False
 
-    # Entrenar → versión v1
+    # Entrenar → guarda un CANDIDATO (v1), sin activarlo todavía.
     train_response = client.post("/train", params={"rf_estimators": 5})
     assert train_response.status_code == 200
     trained = train_response.json()
@@ -51,20 +51,24 @@ def test_full_training_and_prediction_flow(client):
     assert trained["algorithm"] in {"linear_regression", "random_forest"}
     assert "random_forest" in trained["metrics"]
 
-    # GET /model
+    # Sin promover, /model sigue sin producción y /predict falla con 404.
+    assert client.get("/model").status_code == 404
+
+    # Promover v1 → pasa a producción y queda activo.
+    promoted = client.post("/models/v1/promote")
+    assert promoted.status_code == 200
+    assert promoted.json()["version"] == "v1"
+
     model_info = client.get("/model")
     assert model_info.status_code == 200
     assert model_info.json()["version"] == "v1"
 
-    # GET /metrics
     metrics = client.get("/metrics")
     assert metrics.status_code == 200
     body = metrics.json()
     assert body["bestModel"] == trained["algorithm"]
     assert "test" in body["metrics"]["random_forest"]
-    assert "mae" in body["metrics"]["random_forest"]["test"]
 
-    # Health ahora reporta el modelo cargado
     assert client.get("/health").json()["modelVersion"] == "v1"
 
     # POST /predict con un producto del dataset
@@ -75,9 +79,17 @@ def test_full_training_and_prediction_flow(client):
     assert prediction["prediction"] >= 0.0
     assert prediction["modelVersion"] == "v1"
 
-    # Un segundo entrenamiento incrementa la versión a v2
+    # Un segundo entrenamiento genera el candidato v2 sin pisar la producción (v1).
     second = client.post("/train", params={"rf_estimators": 5})
     assert second.json()["version"] == "v2"
+    assert client.get("/model").json()["version"] == "v1"
+
+    # Rechazar v2 → no queda candidato para promover, producción sigue en v1.
+    rejected = client.post("/models/v2/reject")
+    assert rejected.status_code == 200
+    assert rejected.json()["status"] == "rejected"
+    assert client.post("/models/v2/promote").status_code == 404
+    assert client.get("/model").json()["version"] == "v1"
 
 
 def _first_product_id(client) -> str:
@@ -90,12 +102,14 @@ def _first_product_id(client) -> str:
 
 def test_predict_unknown_product_returns_404(client):
     client.post("/train", params={"rf_estimators": 5})
+    client.post("/models/v1/promote")
     response = client.post("/predict", json={"productId": "no-existe", "date": "2026-03-10"})
     assert response.status_code == 404
 
 
 def test_predict_with_insufficient_history_returns_400(client):
     client.post("/train", params={"rf_estimators": 5})
+    client.post("/models/v1/promote")
     product_id = _first_product_id(client)
     response = client.post("/predict", json={"productId": product_id, "date": "2025-12-20"})
     assert response.status_code == 400

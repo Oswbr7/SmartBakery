@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SmartBakery.Application.Common.Interfaces;
+using SmartBakery.Application.Models;
 using SmartBakery.Application.Models.Commands;
 using SmartBakery.Application.Models.Queries;
 
@@ -12,10 +13,17 @@ namespace SmartBakery.API.Controllers;
 /// al ML Service de Python; el frontend consume estos endpoints.
 /// </summary>
 [ApiController]
-[Authorize]
+[Authorize(Roles = "Admin")]
 [Route("api/v1/[controller]")]
 public sealed class ModelsController(ISender sender) : ControllerBase
 {
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<ModelVersionDto>>> GetModels(CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new GetModelsQuery(), cancellationToken);
+        return Ok(result);
+    }
+
     [HttpGet("current")]
     public async Task<ActionResult<MachineLearningModelInfo>> GetCurrentModel(CancellationToken cancellationToken)
     {
@@ -30,12 +38,25 @@ public sealed class ModelsController(ISender sender) : ControllerBase
         return Ok(result);
     }
 
-    // Re-entrenar el modelo es una operación de administración.
-    [Authorize(Roles = "Admin")]
+    // Entrena y registra un candidato sin cambiar producción.
     [HttpPost("train")]
-    public async Task<ActionResult<MachineLearningTrainingResult>> TrainModel(CancellationToken cancellationToken)
+    public async Task<ActionResult<ModelVersionDto>> TrainModel(CancellationToken cancellationToken)
     {
         var result = await sender.Send(new TrainModelCommand(), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpPost("{id:guid}/promote")]
+    public async Task<ActionResult<ModelVersionDto>> PromoteModel(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new PromoteModelCommand(id), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpPost("{id:guid}/reject")]
+    public async Task<ActionResult<ModelVersionDto>> RejectModel(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new RejectModelCommand(id), cancellationToken);
         return Ok(result);
     }
 }

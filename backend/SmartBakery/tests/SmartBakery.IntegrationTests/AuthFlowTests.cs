@@ -57,6 +57,14 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>, IAsyncLifet
                 .Returns(new MachineLearningModelInfo("v-test", "random_forest", DateTimeOffset.UtcNow, "2026-05-12T00:00:00", "val_mae"));
             mlClient.PredictAsync(Arg.Any<Guid>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
                 .Returns(new MachineLearningPrediction(20.4m, "v-test", "random_forest"));
+            mlClient.TrainAsync(Arg.Any<CancellationToken>())
+                .Returns(new MachineLearningTrainingResult("v-candidate", "random_forest", 1000,
+                    new Dictionary<string, ModelSplitMetrics>
+                    {
+                        ["random_forest"] = new(new ModelMetricValues(2.1, 3.0, 0.65), new ModelMetricValues(2.2, 3.2, 0.63)),
+                    }));
+            mlClient.PromoteModelAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(call => new MachineLearningModelInfo(call.ArgAt<string>(0), "random_forest", DateTimeOffset.UtcNow, "2026-12-01", "val_mae"));
 
             services.RemoveAll<IMachineLearningClient>();
             services.AddSingleton(mlClient);

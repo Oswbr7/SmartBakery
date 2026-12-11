@@ -51,6 +51,24 @@ public sealed class MachineLearningClient(HttpClient httpClient, ILogger<Machine
         return await ReadAsync<MachineLearningTrainingResult>(response, cancellationToken);
     }
 
+    public async Task<MachineLearningModelInfo> PromoteModelAsync(string version, CancellationToken cancellationToken = default)
+    {
+        var response = await SendAsync(
+            () => httpClient.PostAsync($"/models/{Uri.EscapeDataString(version)}/promote", content: null, cancellationToken),
+            cancellationToken);
+
+        return await ReadAsync<MachineLearningModelInfo>(response, cancellationToken);
+    }
+
+    public async Task RejectModelAsync(string version, CancellationToken cancellationToken = default)
+    {
+        var response = await SendAsync(
+            () => httpClient.PostAsync($"/models/{Uri.EscapeDataString(version)}/reject", content: null, cancellationToken),
+            cancellationToken);
+
+        response.Dispose();
+    }
+
     private async Task<HttpResponseMessage> SendAsync(Func<Task<HttpResponseMessage>> send, CancellationToken cancellationToken)
     {
         try

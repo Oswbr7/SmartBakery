@@ -2,7 +2,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router'
 import { Cake, LogOut } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { useAuthStore } from '@/stores/authStore'
+import { useAuthStore, useIsAdmin } from '@/stores/authStore'
 import { cn } from '@/lib/utils'
 
 /** Enlace de navegación activo: resaltado rosa de la paleta. */
@@ -15,6 +15,7 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 /** Layout de las páginas autenticadas: barra superior + contenido. */
 export function AppLayout() {
   const user = useAuthStore((state) => state.user)
+  const isAdmin = useIsAdmin()
   const logout = useAuthStore((state) => state.logout)
   const navigate = useNavigate()
 
@@ -50,6 +51,11 @@ export function AppLayout() {
               <NavLink to="/predictions" className={navLinkClass}>
                 Predicciones
               </NavLink>
+              {isAdmin && (
+                <NavLink to="/models" className={navLinkClass}>
+                  Modelos
+                </NavLink>
+              )}
             </nav>
           </div>
 
