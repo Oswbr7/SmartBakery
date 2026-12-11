@@ -50,6 +50,9 @@ def test_full_training_and_prediction_flow(client):
     assert trained["version"] == "v1"
     assert trained["algorithm"] in {"linear_regression", "random_forest"}
     assert "random_forest" in trained["metrics"]
+    assert trained["datasetVersion"].startswith("sha256:")
+    assert len(trained["features"]) == 11
+    assert trained["hyperparameters"]["random_forest"]["n_estimators"] == 5
 
     # Sin promover, /model sigue sin producción y /predict falla con 404.
     assert client.get("/model").status_code == 404

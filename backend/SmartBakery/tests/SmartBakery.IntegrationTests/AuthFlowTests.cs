@@ -62,7 +62,10 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>, IAsyncLifet
                     new Dictionary<string, ModelSplitMetrics>
                     {
                         ["random_forest"] = new(new ModelMetricValues(2.1, 3.0, 0.65), new ModelMetricValues(2.2, 3.2, 0.63)),
-                    }));
+                    },
+                    "sha256:test-dataset",
+                    ["day_of_week", "lag_1"],
+                    new Dictionary<string, Dictionary<string, object>> { ["random_forest"] = new() { ["n_estimators"] = 10 } }));
             mlClient.PromoteModelAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
                 .Returns(call => new MachineLearningModelInfo(call.ArgAt<string>(0), "random_forest", DateTimeOffset.UtcNow, "2026-12-01", "val_mae"));
 

@@ -41,4 +41,7 @@ public sealed record MachineLearningTrainingResult(
     string Version,
     string Algorithm,
     int Rows,
-    IReadOnlyDictionary<string, ModelSplitMetrics> Metrics);
+    IReadOnlyDictionary<string, ModelSplitMetrics> Metrics,
+    string DatasetVersion,
+    IReadOnlyList<string> Features,
+    IReadOnlyDictionary<string, Dictionary<string, object>> Hyperparameters);

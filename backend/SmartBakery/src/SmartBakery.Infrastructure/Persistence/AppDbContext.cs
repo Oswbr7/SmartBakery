@@ -18,6 +18,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<SaleItem> SaleItems => Set<SaleItem>();
     public DbSet<Prediction> Predictions => Set<Prediction>();
     public DbSet<ModelVersion> ModelVersions => Set<ModelVersion>();
+    public DbSet<Experiment> Experiments => Set<Experiment>();
 
     // Busca automáticamente todas las clases IEntityTypeConfiguration<T>
     // de este proyecto. Así el DbContext no crece con cada entidad nueva.

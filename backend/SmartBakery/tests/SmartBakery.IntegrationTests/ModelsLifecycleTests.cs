@@ -5,7 +5,9 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.DependencyInjection;
 using SmartBakery.Application.Auth;
+using SmartBakery.Application.Common.Pagination;
 using SmartBakery.Application.Models;
+using SmartBakery.Application.Models.Queries;
 using SmartBakery.Domain.Entities;
 using SmartBakery.Domain.Enums;
 using SmartBakery.Infrastructure.Persistence;
@@ -74,6 +76,15 @@ public class ModelsLifecycleTests(AuthApiFactory factory)
 
         var list = await _client.GetFromJsonAsync<List<ModelVersionDto>>("/api/v1/models", JsonOptions, TestContext.Current.CancellationToken);
         Assert.Contains(list!, m => m.Id == candidate.Id && m.Status == ModelStatus.Production);
+
+        // MLOps: el experimento quedó registrado y el monitoreo responde.
+        var experiments = await _client.GetFromJsonAsync<PagedResult<ExperimentDto>>(
+            "/api/v1/models/experiments", JsonOptions, TestContext.Current.CancellationToken);
+        Assert.Contains(experiments!.Items, e => e.DatasetVersion == "sha256:test-dataset" && e.BestAlgorithm == "random_forest");
+
+        var monitoring = await _client.GetFromJsonAsync<ModelMonitoringDto>(
+            "/api/v1/models/monitoring", TestContext.Current.CancellationToken);
+        Assert.NotNull(monitoring);
     }
 
     [Fact]

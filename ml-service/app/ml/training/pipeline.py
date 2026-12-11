@@ -30,6 +30,7 @@ from app.ml.features.engineering import FEATURE_NAMES, TARGET
 class TrainingResult:
     best_name: str
     metrics_by_model: dict[str, dict[str, dict[str, float]]]
+    hyperparameters: dict[str, dict[str, Any]]
     bundle: dict[str, Any]
 
 
@@ -100,10 +101,17 @@ def train_and_compare(
 
     best_name = min(models, key=lambda name: metrics_by_model[name]["val"]["mae"])
 
+    hyperparameters = {
+        "baseline_7d_avg": {"window_days": 7},
+        "linear_regression": {"imputer_strategy": "median", "scaler": "standard"},
+        "random_forest": {"n_estimators": rf_estimators, "random_state": random_state},
+    }
+
     bundle = {
         "model": models[best_name],
         "algorithm": best_name,
         "feature_names": FEATURE_NAMES,
+        "hyperparameters": hyperparameters,
         "prices": prices.to_dict(),
         "promotion_intervals": _serialize_promotions(promo_discount_by_date),
         "trained_at": pd.Timestamp.now(tz="UTC").isoformat(),
@@ -112,7 +120,12 @@ def train_and_compare(
         "metrics": metrics_by_model[best_name],
     }
 
-    return TrainingResult(best_name=best_name, metrics_by_model=metrics_by_model, bundle=bundle)
+    return TrainingResult(
+        best_name=best_name,
+        metrics_by_model=metrics_by_model,
+        hyperparameters=hyperparameters,
+        bundle=bundle,
+    )
 
 
 def _serialize_promotions(promo_discount_by_date: pd.Series) -> list[dict]:

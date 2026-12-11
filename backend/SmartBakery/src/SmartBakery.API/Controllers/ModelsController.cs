@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SmartBakery.Application.Common.Interfaces;
+using SmartBakery.Application.Common.Pagination;
 using SmartBakery.Application.Models;
 using SmartBakery.Application.Models.Commands;
 using SmartBakery.Application.Models.Queries;
@@ -35,6 +36,23 @@ public sealed class ModelsController(ISender sender) : ControllerBase
     public async Task<ActionResult<MachineLearningMetrics>> GetMetrics(CancellationToken cancellationToken)
     {
         var result = await sender.Send(new GetModelMetricsQuery(), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpGet("experiments")]
+    public async Task<ActionResult<PagedResult<ExperimentDto>>> GetExperiments(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await sender.Send(new GetExperimentsQuery(page, pageSize), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpGet("monitoring")]
+    public async Task<ActionResult<ModelMonitoringDto>> GetMonitoring(CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new GetModelMonitoringQuery(), cancellationToken);
         return Ok(result);
     }
 

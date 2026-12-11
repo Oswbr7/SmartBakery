@@ -11,13 +11,17 @@ namespace SmartBakery.UnitTests.Models;
 public class ModelLifecycleTests
 {
     private readonly IRepository<ModelVersion> _modelRepository = Substitute.For<IRepository<ModelVersion>>();
+    private readonly IRepository<Experiment> _experimentRepository = Substitute.For<IRepository<Experiment>>();
     private readonly IMachineLearningClient _mlClient = Substitute.For<IMachineLearningClient>();
 
     private static MachineLearningTrainingResult TrainingResult(double mae) =>
         new("v2", "random_forest", 1000, new Dictionary<string, ModelSplitMetrics>
         {
             ["random_forest"] = new(new ModelMetricValues(mae - 0.1, 3.0, 0.65), new ModelMetricValues(mae, 3.2, 0.63)),
-        });
+        },
+        "sha256:abc123",
+        ["day_of_week", "lag_1"],
+        new Dictionary<string, Dictionary<string, object>> { ["random_forest"] = new() { ["n_estimators"] = 100 } });
 
     private void SetupProductionList(IReadOnlyList<ModelVersion> models) =>
         _modelRepository.ListAsync(
@@ -31,7 +35,7 @@ public class ModelLifecycleTests
     {
         _mlClient.TrainAsync(Arg.Any<CancellationToken>()).Returns(TrainingResult(2.40));
 
-        var result = await new TrainModelCommandHandler(_mlClient, _modelRepository)
+        var result = await new TrainModelCommandHandler(_mlClient, _modelRepository, _experimentRepository)
             .Handle(new TrainModelCommand(), TestContext.Current.CancellationToken);
 
         Assert.Equal(ModelStatus.Candidate, result.Status);
@@ -42,6 +46,8 @@ public class ModelLifecycleTests
 
         await _mlClient.DidNotReceive().PromoteModelAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
         _modelRepository.Received(1).Add(Arg.Any<ModelVersion>());
+        _experimentRepository.Received(1).Add(Arg.Is<Experiment>(e =>
+            e.DatasetVersion == "sha256:abc123" && e.Rows == 1000 && e.BestAlgorithm == "random_forest"));
     }
 
     [Fact]

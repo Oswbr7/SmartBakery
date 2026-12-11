@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -41,3 +42,6 @@ class TrainResponse(CamelModel):
     algorithm: str
     rows: int
     metrics: dict[str, dict[str, dict[str, float]]]
+    dataset_version: str = Field(alias="datasetVersion")
+    features: list[str]
+    hyperparameters: dict[str, dict[str, Any]]

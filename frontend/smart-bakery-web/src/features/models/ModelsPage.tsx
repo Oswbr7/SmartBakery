@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Play, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { modelService, type ModelStatus } from '@/services/modelService'
 import { getApiErrorMessage } from '@/lib/api'
@@ -26,12 +26,14 @@ const dateTime = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeSty
 export function ModelsPage() {
   const queryClient = useQueryClient()
 
-  const modelsQuery = useQuery({
-    queryKey: ['models'],
-    queryFn: modelService.getAll,
-  })
+  const modelsQuery = useQuery({ queryKey: ['models'], queryFn: modelService.getAll })
+  const experimentsQuery = useQuery({ queryKey: ['models', 'experiments'], queryFn: modelService.getExperiments })
+  const monitoringQuery = useQuery({ queryKey: ['models', 'monitoring'], queryFn: modelService.getMonitoring })
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['models'] })
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ['models'] })
+    queryClient.invalidateQueries({ queryKey: ['predictions'] })
+  }
 
   const trainMutation = useMutation({ mutationFn: modelService.train, onSuccess: invalidate })
   const promoteMutation = useMutation({ mutationFn: modelService.promote, onSuccess: invalidate })
@@ -42,8 +44,10 @@ export function ModelsPage() {
       ? getApiErrorMessage(trainMutation.error ?? promoteMutation.error ?? rejectMutation.error)
       : null
 
+  const monitoring = monitoringQuery.data
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold">Modelos</h1>
@@ -57,18 +61,54 @@ export function ModelsPage() {
         </Button>
       </div>
 
-      <Card>
-        <CardContent className="space-y-3 pt-4">
-          <p className="text-sm text-muted-foreground">
-            El entrenamiento genera un modelo <strong>candidato</strong> sin cambiar el activo. Solo se puede
-            promover si su MAE de test es estrictamente menor que el del modelo en producción.
-          </p>
+      {actionError && (
+        <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
+          {actionError}
+        </p>
+      )}
 
-          {actionError && (
-            <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
-              {actionError}
+      <Card>
+        <CardHeader>
+          <CardTitle>Monitoreo en producción (predicho vs real)</CardTitle>
+          <CardDescription>Precisión del modelo sobre predicciones con fecha pasada o de hoy.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {monitoring?.comparedPredictions === 0 && (
+            <p className="text-sm text-muted-foreground">
+              Aún no hay predicciones de fechas pasadas para comparar contra ventas reales.
             </p>
           )}
+          {monitoring && monitoring.comparedPredictions > 0 && (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <p className="text-sm text-muted-foreground">MAE real</p>
+                <p className="text-xl font-semibold">{monitoring.mae?.toFixed(2)} uds.</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">RMSE real</p>
+                <p className="text-xl font-semibold">{monitoring.rmse?.toFixed(2)} uds.</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Sesgo (pred − real)</p>
+                <p className="text-xl font-semibold">{monitoring.meanError?.toFixed(2)} uds.</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Dentro de ±1 unidad</p>
+                <p className="text-xl font-semibold">{monitoring.withinOneUnitPercent?.toFixed(1)}%</p>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="space-y-3 pt-4">
+          <div>
+            <h2 className="text-lg font-semibold">Versiones de modelos</h2>
+            <p className="text-sm text-muted-foreground">
+              Solo se puede promover un candidato si su MAE de test es estrictamente menor que el de producción.
+            </p>
+          </div>
 
           <Table>
             <TableHeader>
@@ -133,6 +173,55 @@ export function ModelsPage() {
                       </div>
                     )}
                   </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Historial de experimentos</CardTitle>
+          <CardDescription>Registro de cada entrenamiento: dataset, features, hiperparámetros y métricas.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Experimento</TableHead>
+                <TableHead>Versión de dataset</TableHead>
+                <TableHead className="text-right">Filas</TableHead>
+                <TableHead>Mejor modelo</TableHead>
+                <TableHead className="text-right">Features</TableHead>
+                <TableHead className="text-right">Test MAE (RF)</TableHead>
+                <TableHead>Fecha</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {experimentsQuery.isLoading && (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center text-muted-foreground">
+                    Cargando experimentos…
+                  </TableCell>
+                </TableRow>
+              )}
+              {experimentsQuery.data?.items.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center text-muted-foreground">
+                    No hay experimentos registrados todavía.
+                  </TableCell>
+                </TableRow>
+              )}
+              {experimentsQuery.data?.items.map((exp) => (
+                <TableRow key={exp.id}>
+                  <TableCell className="font-medium">{exp.name}</TableCell>
+                  <TableCell className="font-mono text-xs text-muted-foreground">{exp.datasetVersion}</TableCell>
+                  <TableCell className="text-right">{exp.rows.toLocaleString('es-MX')}</TableCell>
+                  <TableCell>{exp.bestAlgorithm}</TableCell>
+                  <TableCell className="text-right">{exp.features.length}</TableCell>
+                  <TableCell className="text-right">{exp.metrics.random_forest?.test.mae.toFixed(3) ?? '—'}</TableCell>
+                  <TableCell className="text-muted-foreground">{dateTime.format(new Date(exp.createdAt))}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import threading
 from datetime import date
@@ -12,7 +13,12 @@ import joblib
 import pandas as pd
 
 from app.core.config import settings
-from app.ml.features.engineering import build_daily_series, prepare_training_frame, promotion_days
+from app.ml.features.engineering import (
+    FEATURE_NAMES,
+    build_daily_series,
+    prepare_training_frame,
+    promotion_days,
+)
 from app.ml.prediction.predictor import predict_quantity
 from app.ml.training.pipeline import train_and_compare
 
@@ -186,7 +192,17 @@ class ModelService:
             "algorithm": result.best_name,
             "rows": len(df),
             "metrics": result.metrics_by_model,
+            "datasetVersion": self._dataset_fingerprint(),
+            "features": FEATURE_NAMES,
+            "hyperparameters": result.hyperparameters,
         }
+
+    def _dataset_fingerprint(self) -> str:
+        """SHA-256 de los CSV de entrada: identifica de forma inmutable la versión del dataset."""
+        digest = hashlib.sha256()
+        for name in ("products.csv", "promotions.csv", "sales.csv", "sale_items.csv"):
+            digest.update((self.dataset_dir / name).read_bytes())
+        return f"sha256:{digest.hexdigest()[:16]}"
 
     def _candidate_path(self, version: str) -> Path:
         path = self.models_dir.parent / "candidates" / f"model_{version}.joblib"
