@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Bakery — Tour Interactivo del Proyecto</title>
+  <style>
+    :root {
+      --pink-50: #fdf2f8; --pink-100: #fce7f3; --pink-200: #fbcfe8;
+      --pink-400: #f472b6; --pink-500: #ec4899; --pink-600: #db2777; --pink-700: #be185d;
+      --sky-50: #f0f9ff; --sky-100: #e0f2fe; --sky-300: #7dd3fc; --sky-400: #38bdf8;
+      --sky-500: #0ea5e9; --sky-700: #0369a1;
+      --bg: #ffffff; --surface: #ffffff; --text: #2a1f2b; --muted: #6b5b6c;
+      --border: #f3e3ee; --code-bg: #251c28; --code-text: #f9edf5;
+      --radius: 14px; --shadow: 0 4px 18px rgba(236, 72, 153, 0.07);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+    body {
+      margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, var(--pink-50) 0%, var(--bg) 240px, var(--sky-50) 100%);
+      background-attachment: fixed; color: var(--text); line-height: 1.65;
+    }
+    code, pre { font-family: "Cascadia Code", "Fira Code", Consolas, monospace; }
+    .topbar {
+      position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,.9);
+      backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1280px; margin: 0 auto; padding: 10px 20px;
+      display: flex; align-items: center; gap: 16px; justify-content: space-between; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--pink-500), var(--sky-400)); color: white; font-size: 1.1rem;
+    }
+    .topbar input {
+      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--pink-50); min-width: 240px; font-size: .9rem; outline-color: var(--pink-400);
+    }
+    .progress-pill { font-size: .8rem; background: var(--sky-100); color: var(--sky-700); padding: 4px 12px; border-radius: 999px; font-weight: 600; }
+    .gradient-line { height: 3px; background: linear-gradient(90deg, var(--pink-400), var(--pink-200), var(--sky-400)); }
+
+    .layout { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: 250px 1fr; gap: 28px; padding: 24px 20px 80px; }
+    aside { position: sticky; top: 84px; align-self: start; max-height: calc(100vh - 100px); overflow-y: auto; }
+    .nav-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); }
+    .nav-card h4 { margin: 0 0 8px; font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+    .nav-card a { display: block; padding: 7px 10px; border-radius: 8px; color: var(--muted); text-decoration: none; font-size: .88rem; transition: .15s; }
+    .nav-card a:hover, .nav-card a.active { background: var(--pink-100); color: var(--pink-700); font-weight: 600; }
+    .menu-toggle { display: none; }
+
+    main { min-width: 0; }
+    section { margin-bottom: 36px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 26px 28px; box-shadow: var(--shadow); scroll-margin-top: 84px;
+    }
+    h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 10px; background: linear-gradient(90deg, var(--pink-600), var(--sky-500)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    h2 { font-size: 1.5rem; margin: 0 0 12px; color: var(--pink-700); display: flex; align-items: center; gap: 10px; }
+    h3 { font-size: 1.12rem; margin: 22px 0 8px; color: var(--sky-700); }
+    p { margin: 8px 0; }
+    .subtitle { font-size: 1.05rem; color: var(--muted); max-width: 760px; }
+    .tag { display: inline-block; font-size: .72rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--pink-100); color: var(--pink-700); vertical-align: middle; }
+    .tag.sky { background: var(--sky-100); color: var(--sky-700); }
+    .grid { display: grid; gap: 14px; }
+    .grid.cols-2 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .grid.cols-3 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+    .metric { background: linear-gradient(180deg, var(--pink-50), white); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .metric b { display: block; font-size: 1.4rem; color: var(--pink-600); }
+    .metric.sky b { color: var(--sky-700); }
+
+    /* Arquitectura visual */
+    .arch { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; margin: 18px 0; }
+    .node { flex: 1; min-width: 160px; border: 2px solid var(--pink-200); border-radius: 12px; padding: 14px; background: white; position: relative; }
+    .node.sky { border-color: var(--sky-300); }
+    .node h5 { margin: 0 0 4px; font-size: .98rem; color: var(--pink-700); }
+    .node.sky h5 { color: var(--sky-700); }
+    .node p { font-size: .82rem; color: var(--muted); margin: 0; }
+    .arrow { align-self: center; font-weight: 700; color: var(--pink-500); font-size: .75rem; text-align: center; }
+    .rule-list li { margin-bottom: 6px; font-size: .92rem; }
+
+    /* ADRs */
+    details.adr { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; background: #fff; overflow: hidden; }
+    details.adr summary { cursor: pointer; padding: 13px 16px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    details.adr summary::-webkit-details-marker { display: none; }
+    details.adr summary:hover { background: var(--pink-50); }
+    details.adr summary::after { content: "+"; color: var(--pink-500); font-size: 1.2rem; font-weight: 400; }
+    details.adr[open] summary::after { content: "−"; }
+    .adr-body { padding: 0 16px 14px; font-size: .9rem; border-top: 1px dashed var(--border); padding-top: 12px; }
+    .adr-body b.why { color: var(--pink-700); }
+    .adr-body b.alt { color: var(--sky-700); }
+
+    /* Tabs y código */
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0 0; border-bottom: 2px solid var(--pink-100); padding-bottom: 6px; }
+    .tab-btn { border: none; background: transparent; padding: 7px 13px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: .86rem; color: var(--muted); }
+    .tab-btn.active { background: var(--pink-100); color: var(--pink-700); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .code-box { position: relative; background: var(--code-bg); color: var(--code-text); border-radius: 10px; margin: 10px 0 16px; overflow: hidden; }
+    .code-head { display: flex; justify-content: space-between; align-items: center; padding: 7px 14px; background: rgba(255,255,255,.06); font-size: .75rem; color: var(--pink-200); }
+    .copy-btn { background: rgba(255,255,255,.1); color: white; border: none; padding: 3px 10px; border-radius: 6px; cursor: pointer; font-size: .72rem; }
+    .copy-btn:hover { background: var(--pink-500); }
+    pre { margin: 0; padding: 16px 18px; overflow-x: auto; font-size: .83rem; line-height: 1.55; }
+    .kw { color: #f9a8d4; } .str { color: #7dd3fc; } .cmt { color: #a78fa8; font-style: italic; } .num { color: #fca5a5; }
+
+    .callout { border-left: 4px solid var(--pink-400); background: var(--pink-50); padding: 12px 16px; border-radius: 0 10px 10px 0; margin: 14px 0; font-size: .9rem; }
+    .callout.sky { border-color: var(--sky-400); background: var(--sky-50); }
+
+    /* Flujos paso a paso */
+    .steps { counter-reset: step; margin: 14px 0; }
+    .step { position: relative; padding: 0 0 16px 42px; }
+    .step::before { counter-increment: step; content: counter(step); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, var(--pink-500), var(--sky-400)); color: white; font-weight: 700; font-size: .85rem; display: grid; place-items: center; }
+    .step:not(:last-child)::after { content: ""; position: absolute; left: 13px; top: 30px; bottom: 2px; width: 2px; background: var(--pink-100); }
+    .step b { color: var(--pink-700); }
+
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; margin: 12px 0; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { background: var(--pink-50); color: var(--pink-700); font-weight: 600; }
+    .winner td { background: var(--sky-50); font-weight: 600; }
+
+    /* Aprendizaje */
+    .check-item { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 8px; cursor: pointer; font-size: .9rem; background: white; }
+    .check-item:hover { background: var(--sky-50); }
+    .check-item input { margin-top: 4px; accent-color: var(--pink-500); }
+    .check-item.done span { text-decoration: line-through; color: var(--muted); }
+    .bar { height: 8px; background: var(--pink-100); border-radius: 99px; overflow: hidden; margin: 10px 0 18px; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--pink-500), var(--sky-400)); width: 0%; transition: width .3s; }
+
+    .hidden-by-search { display: none !important; }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { position: static; display: none; }
+      aside.open { display: block; }
+      .menu-toggle { display: inline-block; background: var(--pink-100); color: var(--pink-700); border: none; padding: 6px 12px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="logo">🍰</span>
+        <span>Smart Bakery · Guía del Proyecto</span>
+        <button class="menu-toggle" id="menuToggle">Menú</button>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <input type="search" id="search" placeholder="Buscar (ej. MediatR, Random Forest, JWT)…">
+        <span class="progress-pill" id="progressPill">0% aprendido</span>
+      </div>
+    </div>
+    <div class="gradient-line"></div>
+  </header>
+
+  <div class="layout">
+    <aside id="sidebar">
+      <nav class="nav-card">
+        <h4>Contenido</h4>
+        <a href="#inicio">1. ¿Qué es Smart Bakery?</a>
+        <a href="#roadmap">2. Cómo se construyó (Roadmap)</a>
+        <a href="#arquitectura">3. Arquitectura general</a>
+        <a href="#decisiones">4. Decisiones técnicas (ADRs)</a>
+        <a href="#teoria-backend">5. Backend: teoría y código</a>
+        <a href="#teoria-ml">6. Machine Learning: teoría y código</a>
+        <a href="#teoria-frontend">7. Frontend: teoría y código</a>
+        <a href="#flujos">8. Flujos paso a paso</a>
+        <a href="#mlops">9. MLOps y versionado</a>
+        <a href="#testing">10. Estrategia de testing</a>
+        <a href="#aprendizaje">11. Ruta de aprendizaje</a>
+      </nav>
+    </aside>
+
+    <main>
+      <!-- 1. INICIO -->
+      <section id="inicio" class="card searchable">
+        <h1>Una pastelería inteligente, construida por capas</h1>
+        <p class="subtitle">
+          Smart Bakery es una aplicación web para administrar una pastelería (productos, categorías y ventas)
+          que además <strong>predice la demanda de cada producto</strong> usando Machine Learning.
+          Este documento explica cómo se desarrolló, por qué se tomó cada decisión técnica y qué parte del código
+          hace cada cosa.
+        </p>
+        <div class="grid cols-3" style="margin-top:18px">
+          <div class="metric"><b>4 capas</b><span>Clean Architecture en .NET 10</span></div>
+          <div class="metric sky"><b>3 servicios</b><span>React + ASP.NET Core + FastAPI</span></div>
+          <div class="metric"><b>156 tests</b><span>Backend, Frontend y ML en CI</span></div>
+        </div>
+        <div class="callout sky">
+          <strong>Filosofía del proyecto:</strong> aprender haciendo. Primero se construyó una aplicación de negocio
+          funcional sin ML; cuando hubo datos históricos, se agregó Machine Learning, luego MLOps y finalmente testing y CI/CD.
+          Ninguna tecnología se agregó "porque sí".
+        </div>
+      </section>
+
+      <!-- 2. ROADMAP -->
+      <section id="roadmap" class="card searchable">
+        <h2>🗺️ Cómo se desarrolló todo el proyecto</h2>
+        <p>El trabajo fue incremental: cada fase dejó una base funcionando y probada antes de pasar a la siguiente.</p>
+        <table>
+          <thead><tr><th>Fases</th><th>Qué se construyó</th><th>Resultado</th></tr></thead>
+          <tbody>
+            <tr><td><b>0–1</b></td><td>Repo, solución .NET, entidades, EF Core + PostgreSQL, MediatR, FluentValidation, repositorios y middleware de errores</td><td>Cimientos y CQRS funcionando</td></tr>
+            <tr><td><b>2–5</b></td><td>Autenticación JWT con roles, CRUD de categorías/productos, registro de ventas y Dashboard con Recharts</td><td>Aplicación de administración completa</td></tr>
+            <tr><td><b>6–8</b></td><td>Generador de dataset sintético (2 años), feature engineering, baseline, Linear Regression, Random Forest y API FastAPI</td><td>Primer modelo servido por HTTP</td></tr>
+            <tr><td><b>9–10</b></td><td>Cliente HTTP tipado en .NET (<code>IMachineLearningClient</code>), predicciones persistidas y UI de predicciones</td><td><b>MVP completo</b>: React → .NET → Python</td></tr>
+            <tr><td><b>11–12</b></td><td>Ciclo de vida de modelos (Candidate/Production/Rejected/Retired), regla de promoción, experimentos JSONB y monitoreo</td><td>Ciclo MLOps sin herramientas externas</td></tr>
+            <tr><td><b>13–15</b></td><td>Expansión a 156 tests, GitHub Actions CI y documentación</td><td>Calidad automatizada</td></tr>
+          </tbody>
+        </table>
+        <div class="callout">
+          <strong>Control de alcance:</strong> se dejaron fuera del MVP cosas que no aportan al aprendizaje principal:
+          pagos, inventarios, proveedores, app móvil, microservicios para cada módulo y Kubernetes. Docker/K8s son opcionales.
+        </div>
+      </section>
+
+      <!-- 3. ARQUITECTURA -->
+      <section id="arquitectura" class="card searchable">
+        <h2>🏗️ Arquitectura general y cómo se conecta todo</h2>
+        <p>Es un <strong>monolito modular</strong> para el negocio y un <strong>microservicio independiente</strong> únicamente para Machine Learning.</p>
+
+        <div class="arch">
+          <div class="node">
+            <h5>React + Vite</h5>
+            <p>Puerto 5173. TanStack Query, Zustand, React Hook Form + Zod, shadcn/ui.</p>
+          </div>
+          <div class="arrow">── HTTPS/REST<br>(JWT) ──►</div>
+          <div class="node">
+            <h5>.NET 10 API</h5>
+            <p>Puerto 5001. Clean Architecture: API, Application, Domain, Infrastructure.</p>
+          </div>
+          <div class="arrow">── Npgsql ──►</div>
+          <div class="node sky">
+            <h5>PostgreSQL</h5>
+            <p>Puerto 5432. Usuarios, catálogo, ventas, predicciones, modelos y experimentos.</p>
+          </div>
+          <div class="arrow">◄── HTTP interno ──►</div>
+          <div class="node sky">
+            <h5>Python FastAPI</h5>
+            <p>Puerto 8000. Entrena, compara, guarda .joblib y predice demanda.</p>
+          </div>
+        </div>
+
+        <h3>Reglas arquitectónicas que nunca se rompen</h3>
+        <ul class="rule-list">
+          <li><b>React nunca habla directo con PostgreSQL ni con Python.</b> Toda llamada pasa por la API .NET.</li>
+          <li><b>Las dependencias apuntan hacia el Domain:</b> Presentation → Application → Domain, e Infrastructure → Application/Domain. El Domain no conoce EF Core, HTTP ni JWT.</li>
+          <li><b>Controllers delgados:</b> un controller solo traduce HTTP ↔ MediatR; la lógica vive en los handlers.</li>
+          <li><b>Python no decide reglas del negocio:</b> puede decir "predice 17.4 pasteles", pero no decide cuánto hornear ni modifica PostgreSQL.</li>
+          <li><b>El frontend nunca calcula dinero como fuente de verdad:</b> solo muestra una vista previa; el backend recalcula todo al guardar.</li>
+        </ul>
+
+        <h3>Clean Architecture dentro del backend</h3>
+        <pre><code>┌──────────────────────────────────────────────┐
+│ API (Presentation)                           │
+│ Controllers · JWT · ExceptionHandlingMiddleware│
+└───────────────────┬──────────────────────────┘
+                    ▼
+┌──────────────────────────────────────────────┐
+│ Application (Casos de uso / CQRS)            │
+│ Commands · Queries · Validators · Interfaces │
+└───────────────────┬──────────────────────────┘
+                    ▼
+┌──────────────────────────────────────────────┐
+│ Domain (Núcleo, sin dependencias externas)   │
+│ Entities · Value Objects · Guard · Money     │
+└───────────────────▲──────────────────────────┘
+                    │ implementa interfaces
+┌───────────────────┴──────────────────────────┐
+│ Infrastructure                               │
+│ EF Core · Repositories · JWT · ML HttpClient │
+└──────────────────────────────────────────────┘</code></pre>
+      </section>
+
+      <!-- 4. DECISIONES TÉCNICAS -->
+      <section id="decisiones" class="card searchable">
+        <h2>⚖️ Decisiones técnicas: ¿qué elegimos y por qué?</h2>
+        <p>Haz clic en cada decisión para ver la alternativa considerada y el motivo.</p>
+
+        <details class="adr" open>
+          <summary>ADR-1 · Monolito modular + un solo microservicio para ML</summary>
+          <div class="adr-body">
+            <p><b class="why">Decisión:</b> un único backend .NET con módulos internos y un servicio Python separado solo para ML.</p>
+            <p><b class="alt">Alternativa descartada:</b> microservicios por cada módulo (productos, ventas, usuarios...).</p>
+            <p><b>Motivo:</b> dividir el negocio en microservicios añade red, despliegues y transacciones distribuidas sin beneficio real. La separación de Python sí está justificada porque el ecosistema de ML vive en Python (Pandas, NumPy, scikit-learn).</p>
+          </div>
+        </details>
+
+        <details class="adr">
+          <summary>ADR-2 · Clean Architecture + CQRS con MediatR</summary>
+          <div class="adr-body">
+            <p><b class="why">Decisión:</b> separar lecturas (Queries) de escrituras (Commands) usando MediatR y pipeline behaviors.</p>
+            <p><b class="alt">Alternativa descartada:</b> controllers con lógica directa o services "dios" con 30 métodos.</p>
+            <p><b>Motivo:</b> cada caso de uso queda aislado en su propia clase (comando + validador + handler), fácil de encontrar, probar con NSubstitute y extender sin tocar el resto del código.</p>
+          </div>
+        </details>
+
+        <details class="adr">
+          <summary>ADR-3 · Validación con FluentValidation en un pipeline behavior</summary>
+          <div class="adr-body">
+            <p><b class="why">Decisión:</b> los validators corren automáticamente antes del handler vía <code>ValidationBehavior</code>.</p>
+            <p><b class="alt">Alternativa descartada:</b> validar a mano con ifs dentro de cada controller o handler.</p>
+            <p><b>Motivo:</b> ningún handler recibe datos inválidos y ningún developer olvida validar. Si falla, lanza <code>ValidationException</code> y el middleware responde 400 con errores por campo.</p>
+          </div>
+        </details>
+
+        <details class="adr">
+          <summary>ADR-4 · Precio histórico en SaleItem y soft delete en productos</summary>
+          <div class="adr-body">
+            <p><b class="why">Decisión:</b> al vender, se copia el precio actual del producto al renglón de la venta; los productos con historial se desactivan, nunca se borran.</p>
+            <p><b class="alt">Alternativa descartada:</b> leer siempre el precio actual de la tabla products.</p>
+            <p><b>Motivo:</b> si el pastel sube de $350 a $400, las ventas pasadas seguirían valiendo $350. Además, el dominio exige fechas en UTC y dinero con máximo 2 decimales (<code>Guard</code> / <code>Money</code>).</p>
+          </div>
+        </details>
+
+        <details class="adr">
+          <summary>ADR-5 · JWT con user-secrets y ApiKey opcional entre servicios</summary>
+          <div class="adr-body">
+            <p><b class="why">Decisión:</b> autenticación JWT Bearer con roles Admin/Employee; secretos fuera del código con <code>dotnet user-secrets</code>.</p>
+            <p><b class="alt">Alternativa descartada:</b> contraseñas o connection strings en appsettings.json, o ASP.NET Identity completo.</p>
+            <p><b>Motivo:</b> se usó solo la librería de hash PBKDF2 de Identity (<code>PasswordHasher</code>) sin cargar todo su esquema. El frontend guarda el token en Zustand persistido y Axios lo adjunta a cada request.</p>
+          </div>
+        </details>
+
+        <details class="adr">
+          <summary>ADR-6 · MLOps con PostgreSQL JSONB + joblib (sin MLflow al inicio)</summary>
+          <div class="adr-body">
+            <p><b class="why">Decisión:</b> versionar datasets con SHA-256, registrar experimentos en columnas JSONB y archivos .joblib en carpetas production/candidates/rejected.</p>
+            <p><b class="alt">Alternativa descartada:</b> adoptar MLflow o S3 desde el primer día.</p>
+            <p><b>Motivo:</b> aprender primero el ciclo de vida (candidato → evaluación → promoción → retiro) sin levantar infraestructura extra. La promoción exige <code>MAE_candidato &lt; MAE_producción</code>.</p>
+          </div>
+        </details>
+
+        <details class="adr">
+          <summary>ADR-7 · NativeSelect dentro de Dialogs (React + Radix)</summary>
+          <div class="adr-body">
+            <p><b class="why">Decisión:</b> usar un <code>&lt;select&gt;</code> nativo con estilos shadcn dentro de modales.</p>
+            <p><b class="alt">Alternativa descartada:</b> Radix Select dentro de Radix Dialog.</p>
+            <p><b>Motivo:</b> al abrir el Select de Radix dentro de un Dialog, aplica <code>aria-hidden</code> al contenedor del modal mientras el trigger conserva el foco, y Chrome lanza un warning de accesibilidad. El select nativo lo evita por completo.</p>
+          </div>
+        </details>
+      </section>
+
+      <!-- 5. BACKEND -->
+      <section id="teoria-backend" class="card searchable">
+        <h2>⚙️ Backend .NET: teoría junto al código real</h2>
+        <p>Selecciona una pestaña para ver el fragmento real del proyecto que implementa cada concepto.</p>
+
+        <div class="tabs" data-tabs="backend">
+          <button class="tab-btn active" data-tab="b1">Pipeline MediatR</button>
+          <button class="tab-btn" data-tab="b2">Venta y precio histórico</button>
+          <button class="tab-btn" data-tab="b3">Errores globales</button>
+          <button class="tab-btn" data-tab="b4">Cliente ML (HttpClient)</button>
+        </div>
+
+        <div class="tab-panel active" id="b1">
+          <p><strong>Teoría:</strong> el patrón <em>Pipeline</em> envuelve cada request de MediatR. El <code>ValidationBehavior</code> ejecuta todos los validators registrados para ese comando antes de llegar al handler. Así la validación es transversal y ningún caso de uso recibe datos inválidos.</p>
+          <div class="code-box">
+            <div class="code-head"><span>SmartBakery.Application/Common/Behaviors/ValidationBehavior.cs</span><button class="copy-btn">Copiar</button></div>
+            <pre><code><span class="kw">public sealed class</span> ValidationBehavior&lt;TRequest, TResponse&gt;(
+    IEnumerable&lt;IValidator&lt;TRequest&gt;&gt; validators)
+    : IPipelineBehavior&lt;TRequest, TResponse&gt; where TRequest : notnull
+{
+    <span class="kw">public async</span> Task&lt;TResponse&gt; Handle(
+        TRequest request, RequestHandlerDelegate&lt;TResponse&gt; next, CancellationToken ct)
+    {
+        <span class="kw">if</span> (!validators.Any()) <span class="kw">return await</span> next(ct);
+
+        var context = <span class="kw">new</span> ValidationContext&lt;TRequest&gt;(request);
+        var failures = (await Task.WhenAll(validators.Select(v =&gt; v.ValidateAsync(context, ct))))
+            .SelectMany(r =&gt; r.Errors).Where(f =&gt; f <span class="kw">is not null</span>).ToList();
+
+        <span class="kw">if</span> (failures.Count &gt; <span class="num">0</span>)
+            <span class="kw">throw new</span> ValidationException(failures); <span class="cmt">// el handler nunca se ejecuta</span>
+
+        <span class="kw">return await</span> next(ct);
+    }
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="b2">
+          <p><strong>Teoría:</strong> el comando recibe productos y cantidades, carga las entidades y construye la venta usando el método de fábrica del dominio <code>Sale.Create</code>. Los totales se calculan en el dominio, nunca en el frontend. Además <code>SaleItem</code> copia <code>product.Price</code> como <code>UnitPrice</code> para preservar el precio histórico.</p>
+          <div class="code-box">
+            <div class="code-head"><span>SmartBakery.Application/Sales/Commands/CreateSaleCommand.cs</span><button class="copy-btn">Copiar</button></div>
+            <pre><code>var products = await productRepository.ListAsync(p =&gt; productIds.Contains(p.Id), ct);
+
+<span class="cmt">// Si falta algún producto, respondemos 404 en lugar de un NullReferenceException</span>
+var missingIds = productIds.Except(products.Select(p =&gt; p.Id)).ToList();
+<span class="kw">if</span> (missingIds.Count &gt; <span class="num">0</span>)
+    <span class="kw">throw new</span> NotFoundException(nameof(Product), <span class="str">string</span>.Join(<span class="str">", "</span>, missingIds));
+
+<span class="cmt">// SaleLine recibe el Product completo: SaleItem copia su precio actual</span>
+var lines = request.Items
+    .Select(i =&gt; <span class="kw">new</span> SaleLine(products.First(p =&gt; p.Id == i.ProductId), i.Quantity, i.DiscountAmount))
+    .ToList();
+
+var sale = Sale.Create(request.UserId, request.SaleDate, lines, request.DiscountAmount);
+saleRepository.Add(sale);
+await saleRepository.SaveChangesAsync(ct);</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="b3">
+          <p><strong>Teoría:</strong> un middleware en el borde del pipeline atrapa cualquier excepción no controlada y la traduce a un contrato HTTP uniforme. El dominio lanza excepciones semánticas (<code>DomainException</code>, <code>NotFoundException</code>, <code>ConflictException</code>...) sin conocer códigos HTTP; aquí se mapean.</p>
+          <div class="code-box">
+            <div class="code-head"><span>SmartBakery.API/Middleware/ExceptionHandlingMiddleware.cs</span><button class="copy-btn">Copiar</button></div>
+            <pre><code>var (status, message, errors) = exception <span class="kw">switch</span>
+{
+    ValidationException ve =&gt; (<span class="num">400</span>, ve.Message, (<span class="kw">object</span>?)ve.Errors),
+    NotFoundException nfe =&gt; (<span class="num">404</span>, nfe.Message, <span class="kw">null</span>),
+    UnauthorizedException ue =&gt; (<span class="num">401</span>, ue.Message, <span class="kw">null</span>),
+    ConflictException ce =&gt; (<span class="num">409</span>, ce.Message, <span class="kw">null</span>),
+    MachineLearningException me =&gt; (<span class="num">502</span>, me.Message, <span class="kw">null</span>),
+    DomainException de =&gt; (<span class="num">400</span>, de.Message, <span class="kw">null</span>),
+    _ =&gt; (<span class="num">500</span>, <span class="str">"An unexpected error occurred."</span>, <span class="kw">null</span>)
+};
+<span class="cmt">// El cliente nunca recibe el stack trace de un error 500</span>
+context.Response.StatusCode = status;
+await context.Response.WriteAsJsonAsync(<span class="kw">new</span> { status, message, errors = errors ?? <span class="kw">new</span> { } });</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="b4">
+          <p><strong>Teoría:</strong> Application define la interfaz <code>IMachineLearningClient</code> y Infrastructure la implementa con un <code>HttpClient</code> tipado (IHttpClientFactory). Timeout, conexión caída o JSON inválido se convierten en <code>MachineLearningException</code> (502), y la configuración vive en appsettings/env vars.</p>
+          <div class="code-box">
+            <div class="code-head"><span>SmartBakery.Infrastructure/MachineLearning/MachineLearningClient.cs</span><button class="copy-btn">Copiar</button></div>
+            <pre><code>try
+{
+    var response = await send();
+    if (response.IsSuccessStatusCode) return response;
+
+    var body = await response.Content.ReadAsStringAsync(cancellationToken);
+    logger.LogWarning(<span class="str">"ML Service returned {StatusCode}: {Body}"</span>, (<span class="kw">int</span>)response.StatusCode, body);
+    <span class="kw">throw new</span> MachineLearningException(<span class="str">$"ML Service error ({(int)response.StatusCode}): {body}"</span>);
+}
+catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+{
+    <span class="kw">throw new</span> MachineLearningException(<span class="str">"The ML Service request timed out."</span>, ex);
+}
+catch (HttpRequestException ex)
+{
+    <span class="kw">throw new</span> MachineLearningException(<span class="str">"The ML Service is unreachable."</span>, ex);
+}</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. MACHINE LEARNING -->
+      <section id="teoria-ml" class="card searchable">
+        <h2>🤖 Machine Learning: teoría junto al código real</h2>
+        <p>Predecimos <strong>cuántas unidades venderá cada producto en un día concreto</strong>. Es un problema de regresión supervisada sobre series de tiempo.</p>
+
+        <h3>¿Cómo se entrenó el modelo?</h3>
+        <ol>
+          <li><b>Dataset sintético (Fase 6):</b> 2 años de ventas con estacionalidad semanal (fines de semana), mensual (Navidad, Día de las Madres), tendencia anual, promociones y ruido Poisson. Reproducible con <code>--seed</code>.</li>
+          <li><b>Agregación diaria:</b> suma de unidades por (producto, fecha), rellenando con 0 los días sin ventas.</li>
+          <li><b>Features:</b> día de la semana, mes, fin de semana, precio, promoción, lags (1, 7 y 14 días) y medias móviles (7 y 30 días).</li>
+          <li><b>Split temporal 70/15/15:</b> nunca se mezclan fechas aleatoriamente; el pasado entrena y el futuro evalúa.</li>
+        </ol>
+
+        <table>
+          <thead><tr><th>Modelo</th><th>Val MAE</th><th>Test MAE</th><th>Test RMSE</th><th>Test R²</th></tr></thead>
+          <tbody>
+            <tr><td>Baseline (promedio 7 días)</td><td>2.892</td><td>2.842</td><td>3.646</td><td>0.546</td></tr>
+            <tr><td>Linear Regression</td><td>2.598</td><td>2.570</td><td>3.323</td><td>0.623</td></tr>
+            <tr class="winner"><td>Random Forest 🏆</td><td>2.556</td><td>2.494</td><td>3.272</td><td>0.634</td></tr>
+          </tbody>
+        </table>
+
+        <div class="tabs" data-tabs="ml">
+          <button class="tab-btn active" data-tab="m1">Anti data-leakage</button>
+          <button class="tab-btn" data-tab="m2">Predicción con historial</button>
+          <button class="tab-btn" data-tab="m3">Comparación de modelos</button>
+        </div>
+
+        <div class="tab-panel active" id="m1">
+          <p><strong>Data leakage (fuga de datos):</strong> si para predecir el martes usáramos la media que incluye las ventas del propio martes, el modelo haría trampa y fallaría en producción. Por eso <code>shift(1)</code> se aplica <em>antes</em> de calcular cualquier media móvil.</p>
+          <div class="code-box">
+            <div class="code-head"><span>ml-service/app/ml/features/engineering.py</span><button class="copy-btn">Copiar</button></div>
+            <pre><code><span class="cmt"># shift(1) ANTES de cualquier rolling: la media de los últimos 7 días</span>
+<span class="cmt"># de un martes incluye lunes..martes-7, NUNCA el propio martes.</span>
+grouped = df.groupby(<span class="str">"product_id"</span>)[<span class="str">"quantity"</span>]
+df[<span class="str">"lag_1"</span>] = grouped.shift(<span class="num">1</span>)
+df[<span class="str">"lag_7"</span>] = grouped.shift(<span class="num">7</span>)
+df[<span class="str">"lag_14"</span>] = grouped.shift(<span class="num">14</span>)
+df[<span class="str">"rolling_mean_7"</span>] = (
+    grouped.apply(<span class="kw">lambda</span> s: s.shift(<span class="num">1</span>).rolling(<span class="num">7</span>, min_periods=<span class="num">7</span>).mean())
+    .reset_index(level=<span class="num">0</span>, drop=<span class="kw">True</span>)
+)
+df[<span class="str">"rolling_mean_30"</span>] = (
+    grouped.apply(<span class="kw">lambda</span> s: s.shift(<span class="num">1</span>).rolling(<span class="num">30</span>, min_periods=<span class="num">30</span>).mean())
+    .reset_index(level=<span class="num">0</span>, drop=<span class="kw">True</span>)
+)</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="m2">
+          <p><strong>Teoría:</strong> al pedir una predicción para una fecha futura D, se toman estrictamente las ventas anteriores a D, se rellenan días faltantes con 0 y se agrega una fila centinela para calcular los features exactos de D.</p>
+          <div class="code-box">
+            <div class="code-head"><span>ml-service/app/ml/features/engineering.py · next_day_feature_row</span><button class="copy-btn">Copiar</button></div>
+            <pre><code>history = history_daily[
+    (history_daily[<span class="str">"product_id"</span>] == product_id) &amp; (history_daily[<span class="str">"date"</span>] &lt; target_date)
+].sort_values(<span class="str">"date"</span>)
+
+<span class="kw">if</span> len(history) &lt; <span class="num">30</span>:
+    <span class="kw">raise</span> ValueError(<span class="str">f"Se requieren al menos 30 días de historial para {product_id}..."</span>)
+
+<span class="cmt"># Fila centinela con quantity=NaN: solo calcula sus features;</span>
+<span class="cmt"># los lags/rolling usan únicamente el historial real.</span>
+sentinel = pd.DataFrame(
+    {<span class="str">"date"</span>: [target_date], <span class="str">"product_id"</span>: [product_id], <span class="str">"quantity"</span>: [np.nan]}
+)
+combined = pd.concat([history, sentinel], ignore_index=<span class="kw">True</span>)
+featured = add_features(combined, prices, promo_discount_by_date)
+<span class="kw">return</span> featured.iloc[[-<span class="num">1</span>]]</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="m3">
+          <p><strong>Teoría:</strong> el ganador se elige por el menor MAE en <em>validación</em> (no en test, para no sobreajustar la decisión al set de prueba) y el resultado se evalúa una vez en test.</p>
+          <div class="code-box">
+            <div class="code-head"><span>ml-service/app/ml/training/pipeline.py</span><button class="copy-btn">Copiar</button></div>
+            <pre><code>best_name = min(models, key=<span class="kw">lambda</span> name: metrics_by_model[name][<span class="str">"val"</span>][<span class="str">"mae"</span>])
+
+bundle = {
+    <span class="str">"model"</span>: models[best_name],
+    <span class="str">"algorithm"</span>: best_name,
+    <span class="str">"feature_names"</span>: FEATURE_NAMES,
+    <span class="str">"hyperparameters"</span>: hyperparameters,
+    <span class="str">"prices"</span>: prices.to_dict(),
+    <span class="str">"promotion_intervals"</span>: _serialize_promotions(promo_discount_by_date),
+    <span class="str">"best_by"</span>: <span class="str">"val_mae"</span>,
+    <span class="str">"metrics"</span>: metrics_by_model[best_name],
+}</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. FRONTEND -->
+      <section id="teoria-frontend" class="card searchable">
+        <h2>🎨 Frontend React: teoría junto al código real</h2>
+        <div class="tabs" data-tabs="frontend">
+          <button class="tab-btn active" data-tab="f1">Axios + JWT + 401</button>
+          <button class="tab-btn" data-tab="f2">TanStack Query + filtros</button>
+          <button class="tab-btn" data-tab="f3">Carrito de venta</button>
+        </div>
+
+        <div class="tab-panel active" id="f1">
+          <p><strong>Teoría:</strong> el estado de sesión vive en Zustand (persistido en <code>localStorage</code>). Un interceptor de Axios adjunta el token en cada request; si la API responde 401, cierra la sesión y redirige al login automáticamente.</p>
+          <div class="code-box">
+            <div class="code-head"><span>frontend/smart-bakery-web/src/lib/api.ts</span><button class="copy-btn">Copiar</button></div>
+            <pre><code>api.interceptors.request.use((config) =&gt; {
+  const token = useAuthStore.getState().token
+  if (token) config.headers.Authorization = <span class="str">`Bearer ${token}`</span>
+  return config
+})
+
+api.interceptors.response.use(
+  (response) =&gt; response,
+  (error: AxiosError) =&gt; {
+    if (error.response?.status === <span class="num">401</span> &amp;&amp; window.location.pathname !== <span class="str">'/login'</span>) {
+      useAuthStore.getState().logout()
+      window.location.assign(<span class="str">'/login'</span>)
+    }
+    return Promise.reject(error)
+  },
+)</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="f2">
+          <p><strong>Teoría:</strong> TanStack Query gestiona caché, estados de carga/error y recarga automática. Al cambiar un filtro se vuelve a la página 1, y <code>keepPreviousData</code> evita parpadeos al cambiar de página.</p>
+          <div class="code-box">
+            <div class="code-head"><span>frontend/smart-bakery-web/src/features/products/ProductsPage.tsx</span><button class="copy-btn">Copiar</button></div>
+            <pre><code>const productsQuery = useQuery({
+  queryKey: [<span class="str">'products'</span>, page, search, categoryFilter, statusFilter],
+  queryFn: () =&gt;
+    productService.getPaged({
+      page,
+      pageSize: PAGE_SIZE,
+      search: search || undefined,
+      categoryId: categoryFilter === ALL ? undefined : categoryFilter,
+      isActive: statusFilter === ALL ? undefined : statusFilter === <span class="str">'active'</span>,
+    }),
+  placeholderData: keepPreviousData,
+})</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="f3">
+          <p><strong>Teoría:</strong> el carrito fusiona líneas del mismo producto (igual que el dominio) y calcula totales solo como vista previa; el backend vuelve a calcular todo al registrar la venta.</p>
+          <div class="code-box">
+            <div class="code-head"><span>frontend/smart-bakery-web/src/features/sales/saleCart.ts</span><button class="copy-btn">Copiar</button></div>
+            <pre><code>export function addToCart(cart: CartLine[], product: ProductDto, quantity: number): CartLine[] {
+  const existing = cart.find((line) =&gt; line.product.id === product.id)
+  if (existing) {
+    return cart.map((line) =&gt;
+      line.product.id === product.id ? { ...line, quantity: line.quantity + quantity } : line,
+    )
+  }
+  return [...cart, { product, quantity }]
+}</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. FLUJOS -->
+      <section id="flujos" class="card searchable">
+        <h2>🔁 Flujos de datos paso a paso</h2>
+        <div class="tabs" data-tabs="flows">
+          <button class="tab-btn active" data-tab="fl1">Generar predicción</button>
+          <button class="tab-btn" data-tab="fl2">Login con JWT</button>
+          <button class="tab-btn" data-tab="fl3">Entrenar y promover</button>
+        </div>
+
+        <div class="tab-panel active" id="fl1">
+          <div class="steps">
+            <div class="step"><b>React:</b> el usuario elige producto y fecha en <code>Predicciones</code> y envía <code>POST /api/v1/predictions</code> con su token JWT.</div>
+            <div class="step"><b>API .NET (Controller):</b> autentica el token y envía <code>RequestPredictionCommand</code> por MediatR.</div>
+            <div class="step"><b>Application:</b> verifica que el producto exista (si no, 404) y pide al ML Service la info del modelo activo (<code>GetModelInfoAsync</code>).</div>
+            <div class="step"><b>PostgreSQL:</b> si ese modelo no estaba registrado, lo crea como Production (retirando el anterior).</div>
+            <div class="step"><b>.NET → Python:</b> <code>MachineLearningClient.PredictAsync(productId, date)</code> llama a <code>POST http://localhost:8000/predict</code>.</div>
+            <div class="step"><b>Python:</b> reconstruye lags y medias móviles desde el historial hasta D-1, corre el Random Forest y devuelve <code>{ prediction: 15.65, modelVersion: "v1" }</code>.</div>
+            <div class="step"><b>Persistencia:</b> .NET guarda la fila en <code>predictions</code> con el <code>modelVersionId</code> (trazabilidad) y devuelve 201 Created a React.</div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="fl2">
+          <div class="steps">
+            <div class="step"><b>Registro:</b> el usuario crea su cuenta; el backend hashea la contraseña con PBKDF2 y le asigna el rol <code>Employee</code>.</div>
+            <div class="step"><b>Login:</b> <code>LoginCommand</code> verifica email y hash (mismo mensaje de error si falla cualquiera, para no revelar usuarios).</div>
+            <div class="step"><b>Token:</b> se firma un JWT HMAC-SHA256 con claims <code>sub</code>, <code>email</code> y <code>role</code>, y expiración configurable.</div>
+            <div class="step"><b>Frontend:</b> Zustand guarda el token; Axios lo manda en <code>Authorization: Bearer</code> y la API valida issuer, audience y firma.</div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="fl3">
+          <div class="steps">
+            <div class="step"><b>Admin entrena:</b> <code>POST /api/v1/models/train</code> llama a Python <code>/train</code>.</div>
+            <div class="step"><b>Python:</b> entrena baseline, Linear Regression y Random Forest, elige el mejor por validación y lo guarda en <code>models/candidates/model_vN.joblib</code> sin tocar producción.</div>
+            <div class="step"><b>Registro:</b> .NET guarda el modelo como <code>Candidate</code> con sus métricas de test y registra un <code>Experiment</code> con huella SHA-256 del dataset, features e hiperparámetros.</div>
+            <div class="step"><b>Decisión:</b> al pulsar <em>Promover</em>, .NET compara <code>MAE_candidato &lt; MAE_producción</code>. Si mejora, Python mueve el archivo a <code>production/</code>, el candidato pasa a Production y el anterior a Retired. Si no, rechaza.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. MLOPS -->
+      <section id="mlops" class="card searchable">
+        <h2>🔬 MLOps: ciclo de vida del modelo</h2>
+        <div class="arch">
+          <div class="node"><h5>Candidato</h5><p>Recién entrenado. Métricas en test guardadas en PostgreSQL.</p></div>
+          <div class="arrow">── ¿MAE menor? ──►</div>
+          <div class="node sky"><h5>En producción</h5><p>Sirve predicciones. El anterior queda Retirado.</p></div>
+          <div class="arrow">── o bien ──►</div>
+          <div class="node"><h5>Rechazado</h5><p>Empató o empeoró. Archivo movido a models/rejected/.</p></div>
+        </div>
+        <ul class="rule-list">
+          <li><b>Versionado de dataset:</b> huella SHA-256 de los CSV (<code>sha256:7f0fde10f8b3e120</code>).</li>
+          <li><b>Experimentos:</b> tabla <code>experiments</code> con JSONB para features, hiperparámetros y comparación completa.</li>
+          <li><b>Monitoreo:</b> compara predicciones pasadas con ventas reales (MAE, RMSE, sesgo y % dentro de ±1 unidad).</li>
+          <li><b>Una sola producción:</b> un índice único parcial en PostgreSQL impide tener dos modelos en Production a la vez.</li>
+        </ul>
+      </section>
+
+      <!-- 10. TESTING -->
+      <section id="testing" class="card searchable">
+        <h2>🧪 Estrategia de testing (156 tests)</h2>
+        <table>
+          <thead><tr><th>Capa</th><th>Cantidad</th><th>Qué cubre</th></tr></thead>
+          <tbody>
+            <tr><td>Backend UnitTests</td><td>~90</td><td>Reglas de dominio, validators, handlers, behaviors, cliente ML con HttpMessageHandler falso</td></tr>
+            <tr><td>Backend IntegrationTests</td><td>~16</td><td>WebApplicationFactory + PostgreSQL real (BD <code>smart_bakery_tests</code>) y cliente ML simulado</td></tr>
+            <tr><td>Frontend (Vitest)</td><td>25</td><td>Schemas Zod, carrito, authStore, formulario de login y tabla de productos por rol</td></tr>
+            <tr><td>ML Service (Pytest)</td><td>25</td><td>Generador reproducible, no-leakage, métricas, serialización joblib y endpoints FastAPI</td></tr>
+          </tbody>
+        </table>
+        <div class="callout">
+          <strong>Dos problemas reales que los tests resolvieron:</strong>
+          (1) En CI, dos factories de integración migraban la misma base de datos en paralelo y la carrera de DDL fallaba de forma intermitente → se unificaron en una colección de xUnit.
+          (2) Se añadió un test anti-leakage que multiplica por 10 las ventas futuras y verifica que los features del pasado no cambian.
+        </div>
+      </section>
+
+      <!-- 11. APRENDIZAJE -->
+      <section id="aprendizaje" class="card searchable">
+        <h2>📚 Ruta de aprendizaje interactiva</h2>
+        <p>Marca cada tema que domines: tu progreso se guarda automáticamente en este navegador.</p>
+        <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+
+        <h3>Nivel 1 · Software Engineering</h3>
+        <label class="check-item"><input type="checkbox" data-check="l1"><span>Explicar Clean Architecture y la regla de dependencias (Domain no depende de nadie).</span></label>
+        <label class="check-item"><input type="checkbox" data-check="l2"><span>Explicar CQRS con MediatR y cómo funciona un IPipelineBehavior (validación/logging).</span></label>
+        <label class="check-item"><input type="checkbox" data-check="l3"><span>Explicar por qué se copia el precio en SaleItem y cómo se protegen invariantes con Guard/Money.</span></label>
+        <label class="check-item"><input type="checkbox" data-check="l4"><span>Explicar el flujo JWT desde el login hasta un endpoint protegido por rol.</span></label>
+
+        <h3>Nivel 2 · Machine Learning</h3>
+        <label class="check-item"><input type="checkbox" data-check="m1"><span>Distinguir target, features, entrenamiento, validación y test en un problema de regresión.</span></label>
+        <label class="check-item"><input type="checkbox" data-check="m2"><span>Explicar qué mide MAE, RMSE y R², y por qué elegimos el modelo por MAE de validación.</span></label>
+        <label class="check-item"><input type="checkbox" data-check="m3"><span>Explicar por qué Random Forest superó al baseline y a Linear Regression en estos datos.</span></label>
+
+        <h3>Nivel 3 · Applied ML & MLOps</h3>
+        <label class="check-item"><input type="checkbox" data-check="m4"><span>Definir data leakage y mostrar cómo shift(1) lo evita en lags y medias móviles.</span></label>
+        <label class="check-item"><input type="checkbox" data-check="m5"><span>Explicar el ciclo Candidate → Production → Retired y la regla de promoción por MAE.</span></label>
+        <label class="check-item"><input type="checkbox" data-check="m6"><span>Explicar para qué sirve la huella SHA-256 del dataset y el monitoreo predicho vs real.</span></label>
+
+        <h3>Nivel 4 · DevOps</h3>
+        <label class="check-item"><input type="checkbox" data-check="d1"><span>Levantar los 3 servicios localmente sin Docker y explicar qué hace cada job del CI.</span></label>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Pestañas
+    document.querySelectorAll('.tabs').forEach(tabBar => {
+      const buttons = tabBar.querySelectorAll('.tab-btn');
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          buttons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const card = tabBar.closest('.card');
+          card.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+          card.querySelector('#' + btn.dataset.tab).classList.add('active');
+        });
+      });
+    });
+
+    // Copiar código
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const code = btn.closest('.code-box').querySelector('pre').innerText;
+        await navigator.clipboard.writeText(code);
+        const original = btn.textContent;
+        btn.textContent = '¡Copiado!';
+        setTimeout(() => btn.textContent = original, 1500);
+      });
+    });
+
+    // Scroll spy en el menú lateral
+    const sections = document.querySelectorAll('main section');
+    const navLinks = document.querySelectorAll('.nav-card a');
+    window.addEventListener('scroll', () => {
+      let current = sections[0].id;
+      sections.forEach(s => { if (window.scrollY >= s.offsetTop - 120) current = s.id; });
+      navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + current));
+    }, { passive: true });
+
+    // Buscador de secciones y ADRs
+    document.getElementById('search').addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase().trim();
+      sections.forEach(sec => {
+        const match = !q || sec.innerText.toLowerCase().includes(q);
+        sec.classList.toggle('hidden-by-search', !match);
+        if (q && match) {
+          sec.querySelectorAll('details.adr').forEach(d => { if (d.innerText.toLowerCase().includes(q)) d.open = true; });
+        }
+      });
+    });
+
+    // Checklist persistente
+    const checks = document.querySelectorAll('[data-check]');
+    const saved = JSON.parse(localStorage.getItem('sb-tour-progress') || '{}');
+    function updateProgress() {
+      let done = 0;
+      checks.forEach(c => {
+        c.closest('.check-item').classList.toggle('done', c.checked);
+        if (c.checked) done++;
+      });
+      const pct = Math.round((done / checks.length) * 100);
+      document.getElementById('progressPill').textContent = pct + '% aprendido';
+      document.getElementById('barFill').style.width = pct + '%';
+      const state = {};
+      checks.forEach(c => state[c.dataset.check] = c.checked);
+      localStorage.setItem('sb-tour-progress', JSON.stringify(state));
+    }
+    checks.forEach(c => {
+      c.checked = !!saved[c.dataset.check];
+      c.addEventListener('change', updateProgress);
+    });
+    updateProgress();
+
+    // Menú móvil
+    document.getElementById('menuToggle').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('open');
+    });
+  </script>
+</body>
+</html>

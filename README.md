@@ -4,7 +4,7 @@
 
 Plataforma web para la gestión de una pastelería (productos, categorías, ventas y dashboard) con **predicción de demanda mediante Machine Learning** y un ciclo de vida MLOps completo (candidatos, promoción por MAE, tracking de experimentos y monitoreo en producción).
 
-Documentación de diseño en [`Docs/`](Docs/).
+Documentación de diseño en [`Docs/`](Docs/) y **tour interactivo de aprendizaje** en [`Docs/project-tour.html`](Docs/project-tour.html) (ábrelo en tu navegador: arquitectura, decisiones técnicas, teoría con código real, flujos y checklist de progreso).
 
 ## Funcionalidades implementadas
 
