@@ -9,4 +9,9 @@ public sealed record UserDto(Guid Id, string Username, string Email, string Role
         new(user.Id, user.Username, user.Email, roleName);
 }
 
-public sealed record AuthResponseDto(string AccessToken, DateTime ExpiresAt, UserDto User);
+public sealed record AuthResponseDto(
+    string AccessToken,
+    DateTime ExpiresAt,
+    UserDto User,
+    string RefreshToken,
+    DateTime RefreshTokenExpiresAt);

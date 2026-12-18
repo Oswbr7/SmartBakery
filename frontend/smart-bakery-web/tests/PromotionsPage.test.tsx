@@ -35,7 +35,7 @@ describe('PromotionsPage', () => {
   })
 
   it('creates a promotion with valid dates as Admin', async () => {
-    useAuthStore.getState().setAuth('token', { id: 'a1', username: 'admin', email: 'a@x.com', role: 'Admin' })
+    useAuthStore.getState().setAuth('token', 'refresh-token', { id: 'a1', username: 'admin', email: 'a@x.com', role: 'Admin' })
     ;(promotionService.create as Mock).mockResolvedValue({ id: 'p2' })
     renderPromotions()
 
@@ -56,7 +56,7 @@ describe('PromotionsPage', () => {
   })
 
   it('deactivates a promotion as Admin', async () => {
-    useAuthStore.getState().setAuth('token', { id: 'a1', username: 'admin', email: 'a@x.com', role: 'Admin' })
+    useAuthStore.getState().setAuth('token', 'refresh-token', { id: 'a1', username: 'admin', email: 'a@x.com', role: 'Admin' })
     renderPromotions()
     await screen.findByText('Temporada Navideña')
 
@@ -65,7 +65,7 @@ describe('PromotionsPage', () => {
   })
 
   it('hides management actions for Employee', async () => {
-    useAuthStore.getState().setAuth('token', { id: 'e1', username: 'emp', email: 'e@x.com', role: 'Employee' })
+    useAuthStore.getState().setAuth('token', 'refresh-token', { id: 'e1', username: 'emp', email: 'e@x.com', role: 'Employee' })
     renderPromotions()
     expect(await screen.findByText('Temporada Navideña')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /nueva promoción/i })).not.toBeInTheDocument()

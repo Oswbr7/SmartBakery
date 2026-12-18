@@ -18,6 +18,11 @@ public sealed class User : Entity, IHasUpdatedAt
     public Role Role { get; private set; } = null!;
 
     public bool IsActive { get; private set; }
+
+    // Bloqueo temporal anti fuerza bruta (5 intentos fallidos → 15 min).
+    public int FailedLoginAttempts { get; private set; }
+    public DateTime? LockedUntil { get; private set; }
+
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
@@ -41,6 +46,25 @@ public sealed class User : Entity, IHasUpdatedAt
 
     // Soft delete: un usuario con ventas registradas nunca se borra físicamente.
     public void Deactivate() => IsActive = false;
+
+    public bool IsLockedAt(DateTime now) => LockedUntil is not null && LockedUntil > now;
+
+    public void RegisterFailedLogin(DateTime now, int maxAttempts = 5, TimeSpan? lockDuration = null)
+    {
+        FailedLoginAttempts++;
+
+        if (FailedLoginAttempts >= maxAttempts)
+        {
+            LockedUntil = Guard.AgainstNonUtc(now, nameof(now)) + (lockDuration ?? TimeSpan.FromMinutes(15));
+            FailedLoginAttempts = 0;
+        }
+    }
+
+    public void RegisterSuccessfulLogin()
+    {
+        FailedLoginAttempts = 0;
+        LockedUntil = null;
+    }
 
     // Guardar el email en minúsculas evita duplicados como "Ana@x.com" y "ana@x.com".
     // La validación completa del formato la hará FluentValidation en Application.

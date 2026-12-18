@@ -12,6 +12,8 @@ export interface AuthResponse {
   accessToken: string
   expiresAt: string
   user: UserDto
+  refreshToken: string
+  refreshTokenExpiresAt: string
 }
 
 export interface CategoryDto {
@@ -29,6 +31,7 @@ export interface ProductDto {
   description: string | null
   price: number
   isActive: boolean
+  stock: number
   createdAt: string
   updatedAt: string
 }

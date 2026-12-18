@@ -34,4 +34,28 @@ public sealed class AuthController(ISender sender) : ControllerBase
         var result = await sender.Send(new GetCurrentUserQuery(User.GetUserId()), cancellationToken);
         return Ok(result);
     }
+
+    [HttpPost("refresh")]
+    public async Task<ActionResult<AuthResponseDto>> Refresh(RefreshSessionCommand command, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(command, cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout(LogoutCommand command, CancellationToken cancellationToken)
+    {
+        await sender.Send(command, cancellationToken);
+        return NoContent();
+    }
+
+    [Authorize]
+    [HttpPost("change-password")]
+    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken cancellationToken)
+    {
+        await sender.Send(new ChangePasswordCommand(User.GetUserId(), request.CurrentPassword, request.NewPassword), cancellationToken);
+        return NoContent();
+    }
+
+    public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 }

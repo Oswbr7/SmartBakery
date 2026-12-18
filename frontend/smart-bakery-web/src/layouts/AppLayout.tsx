@@ -1,7 +1,10 @@
+import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
-import { Cake, LogOut } from 'lucide-react'
+import { Cake, KeyRound, LogOut } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ChangePasswordDialog } from '@/features/auth/ChangePasswordDialog'
+import { authService } from '@/services/authService'
 import { useAuthStore, useIsAdmin } from '@/stores/authStore'
 import { cn } from '@/lib/utils'
 
@@ -18,8 +21,14 @@ export function AppLayout() {
   const isAdmin = useIsAdmin()
   const logout = useAuthStore((state) => state.logout)
   const navigate = useNavigate()
+  const [passwordDialogOpen, setPasswordDialogOpen] = useState(false)
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await authService.logout(useAuthStore.getState().refreshToken)
+    } catch {
+      // Si el servidor no responde, igual cerramos la sesión local.
+    }
     logout()
     navigate('/login')
   }
@@ -70,6 +79,9 @@ export function AppLayout() {
           <div className="flex items-center gap-3">
             <span className="text-sm text-muted-foreground">{user?.username}</span>
             <Badge className="bg-sky-100 text-sky-700 hover:bg-sky-100">{user?.role}</Badge>
+            <Button variant="ghost" size="sm" title="Cambiar contraseña" onClick={() => setPasswordDialogOpen(true)}>
+              <KeyRound className="size-4" />
+            </Button>
             <Button variant="ghost" size="sm" onClick={handleLogout}>
               <LogOut className="size-4" />
               Salir
@@ -83,6 +95,8 @@ export function AppLayout() {
       <main className="mx-auto max-w-6xl px-4 py-6">
         <Outlet />
       </main>
+
+      <ChangePasswordDialog open={passwordDialogOpen} onOpenChange={setPasswordDialogOpen} />
     </div>
   )
 }

@@ -46,4 +46,9 @@ export const productService = {
     const { data } = await api.get(`/api/v1/products/${id}/price-history`)
     return data
   },
+
+  async receiveStock(id: string, quantity: number): Promise<ProductDto> {
+    const { data } = await api.post<ProductDto>(`/api/v1/products/${id}/stock`, { quantity })
+    return data
+  },
 }

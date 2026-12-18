@@ -22,6 +22,7 @@ const products = [
     description: 'Pastel de chocolate amargo',
     price: 350,
     isActive: true,
+    stock: 10,
     createdAt: '2026-01-01T00:00:00Z',
     updatedAt: '2026-01-01T00:00:00Z',
   },
@@ -33,6 +34,7 @@ const products = [
     description: null,
     price: 25,
     isActive: false,
+    stock: 0,
     createdAt: '2026-01-01T00:00:00Z',
     updatedAt: '2026-01-01T00:00:00Z',
   },
@@ -63,7 +65,7 @@ describe('ProductsPage', () => {
   })
 
   it('renders products with formatted price and status', async () => {
-    useAuthStore.getState().setAuth('token', { id: 'u1', username: 'emp', email: 'e@x.com', role: 'Employee' })
+    useAuthStore.getState().setAuth('token', 'refresh-token', { id: 'u1', username: 'emp', email: 'e@x.com', role: 'Employee' })
     renderProducts()
 
     expect(await screen.findByText('Pastel de Chocolate')).toBeInTheDocument()
@@ -73,13 +75,13 @@ describe('ProductsPage', () => {
   })
 
   it('hides management actions for Employee and shows them for Admin', async () => {
-    useAuthStore.getState().setAuth('token', { id: 'u1', username: 'emp', email: 'e@x.com', role: 'Employee' })
+    useAuthStore.getState().setAuth('token', 'refresh-token', { id: 'u1', username: 'emp', email: 'e@x.com', role: 'Employee' })
     const { rerender } = renderProducts()
     expect(await screen.findByText('Pastel de Chocolate')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /nuevo producto/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /editar/i })).not.toBeInTheDocument()
 
-    useAuthStore.getState().setAuth('token', { id: 'u2', username: 'admin', email: 'a@x.com', role: 'Admin' })
+    useAuthStore.getState().setAuth('token', 'refresh-token', { id: 'u2', username: 'admin', email: 'a@x.com', role: 'Admin' })
     rerender(
       <QueryClientProvider client={new QueryClient()}>
         <ProductsPage />
@@ -90,7 +92,7 @@ describe('ProductsPage', () => {
   })
 
   it('sends search filter to the backend', async () => {
-    useAuthStore.getState().setAuth('token', { id: 'u1', username: 'emp', email: 'e@x.com', role: 'Employee' })
+    useAuthStore.getState().setAuth('token', 'refresh-token', { id: 'u1', username: 'emp', email: 'e@x.com', role: 'Employee' })
     renderProducts()
     await screen.findByText('Pastel de Chocolate')
 
@@ -102,7 +104,7 @@ describe('ProductsPage', () => {
   })
 
   it('shows an error message when the API fails', async () => {
-    useAuthStore.getState().setAuth('token', { id: 'u1', username: 'emp', email: 'e@x.com', role: 'Employee' })
+    useAuthStore.getState().setAuth('token', 'refresh-token', { id: 'u1', username: 'emp', email: 'e@x.com', role: 'Employee' })
     ;(productService.getPaged as Mock).mockRejectedValue({
       isAxiosError: true,
       response: { status: 500, data: { message: 'Database unavailable' } },

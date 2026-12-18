@@ -53,7 +53,7 @@ describe('LoginPage', () => {
 
   it('stores the session and navigates to products on success', async () => {
     ;(authService.login as Mock).mockResolvedValue({
-      accessToken: 'jwt-token',
+      accessToken: 'jwt-token', refreshToken: 'refresh-token',
       expiresAt: '2026-12-12T00:00:00Z',
       user: { id: 'u1', username: 'ana', email: 'ana@smartbakery.local', role: 'Employee' },
     })

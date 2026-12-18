@@ -116,10 +116,17 @@ export function DashboardPage() {
     retry: false,
   })
 
-  // Pronóstico recursivo de 7 días para planear la producción semanal.
+  // Plan de producción: cruza el pronóstico de 7 días contra el stock actual.
   const weeklyForecastQuery = useQuery({
-    queryKey: ['predictions', 'forecast', 7],
-    queryFn: () => predictionService.getForecast(7),
+    queryKey: ['predictions', 'production-plan', 7],
+    queryFn: async () => {
+      const { data } = await api.get<{
+        days: number
+        modelVersion: string
+        items: { productId: string; productName: string; stock: number; forecastQuantity: number; requiredProduction: number }[]
+      }>('/api/v1/predictions/production-plan', { params: { days: 7 } })
+      return data
+    },
     staleTime: 5 * 60 * 1000,
     retry: false,
   })
@@ -327,22 +334,18 @@ export function DashboardPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Producción sugerida — próximos 7 días</CardTitle>
+              <CardTitle>Plan de producción — próximos 7 días</CardTitle>
               <CardDescription>
-                Unidades estimadas por producto (con rango P10–P90 del modelo) a partir de{' '}
-                {weeklyForecastQuery.data
-                  ? new Date(`${weeklyForecastQuery.data.startDate}T00:00:00`).toLocaleDateString('es-MX')
-                  : 'mañana'}
-                .
+                Unidades estimadas por el modelo menos el stock disponible: lo que necesitas hornear.
               </CardDescription>
             </CardHeader>
             <CardContent>
               {weeklyForecastQuery.isLoading && (
-                <p className="text-sm text-muted-foreground">Calculando pronóstico semanal…</p>
+                <p className="text-sm text-muted-foreground">Calculando plan de producción…</p>
               )}
               {weeklyForecastQuery.isError && (
                 <p className="text-sm text-muted-foreground">
-                  Inicia el ML service en el puerto 8000 para ver la producción sugerida.
+                  Inicia el ML service en el puerto 8000 para ver el plan de producción.
                 </p>
               )}
               {weeklyForecastQuery.data && (
@@ -350,25 +353,25 @@ export function DashboardPage() {
                   <div className="h-72">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart
-                        data={weeklyForecastQuery.data.products}
+                        data={weeklyForecastQuery.data.items}
                         layout="vertical"
                         margin={{ top: 4, right: 24, left: 8, bottom: 0 }}
                       >
                         <CartesianGrid strokeDasharray="3 3" horizontal={false} />
                         <XAxis type="number" fontSize={12} />
                         <YAxis type="category" dataKey="productName" width={180} fontSize={12} />
-                        <Tooltip formatter={(value) => [`${Number(value).toFixed(1)} uds.`, 'Producción 7 días']} />
-                        <Bar dataKey="totalQuantity" fill="#ec4899" radius={[0, 4, 4, 0]} />
+                        <Tooltip formatter={(value) => [`${Number(value).toFixed(0)} uds.`, 'Por hornear']} />
+                        <Bar dataKey="requiredProduction" fill="#ec4899" radius={[0, 4, 4, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {weeklyForecastQuery.data.products
-                      .filter((p) => p.lowTotal !== null && p.highTotal !== null)
+                    {weeklyForecastQuery.data.items
+                      .filter((p) => p.requiredProduction > 0)
                       .slice(0, 4)
                       .map((p) => (
-                        <Badge key={p.productId} variant="secondary">
-                          {p.productName}: {p.totalQuantity.toFixed(0)} uds. (rango {p.lowTotal!.toFixed(0)}–{p.highTotal!.toFixed(0)})
+                        <Badge key={p.productId} className="bg-pink-100 text-pink-700 hover:bg-pink-100">
+                          {p.productName}: hornear {p.requiredProduction} uds. (stock {p.stock} · demanda {p.forecastQuantity.toFixed(0)})
                         </Badge>
                       ))}
                     <Badge className="bg-sky-100 text-sky-700 hover:bg-sky-100">

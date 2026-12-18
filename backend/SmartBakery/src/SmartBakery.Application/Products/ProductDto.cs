@@ -14,6 +14,7 @@ public sealed record ProductDto(
     string? Description,
     decimal Price,
     bool IsActive,
+    int Stock,
     DateTime CreatedAt,
     DateTime UpdatedAt)
 {
@@ -26,6 +27,7 @@ public sealed record ProductDto(
         product.Description,
         product.Price,
         product.IsActive,
+        product.Stock,
         product.CreatedAt,
         product.UpdatedAt);
 }

@@ -19,6 +19,7 @@ public sealed class ProductsController(ISender sender) : ControllerBase
 {
     public sealed record UpdateProductRequest(Guid CategoryId, string Name, string? Description, decimal Price);
     public sealed record SetStatusRequest(bool IsActive);
+    public sealed record ReceiveStockRequest(int Quantity);
 
     [HttpGet]
     public async Task<ActionResult<PagedResult<ProductDto>>> GetProducts(
@@ -70,6 +71,15 @@ public sealed class ProductsController(ISender sender) : ControllerBase
     public async Task<ActionResult<ProductDto>> SetProductStatus(Guid id, SetStatusRequest request, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new SetProductStatusCommand(id, request.IsActive), cancellationToken);
+        return Ok(result);
+    }
+
+    // Registrar producción terminada (+N unidades al stock).
+    [Authorize(Roles = "Admin")]
+    [HttpPost("{id:guid}/stock")]
+    public async Task<ActionResult<ProductDto>> ReceiveStock(Guid id, ReceiveStockRequest request, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new ReceiveProductStockCommand(id, request.Quantity), cancellationToken);
         return Ok(result);
     }
 }

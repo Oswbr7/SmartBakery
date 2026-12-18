@@ -27,7 +27,7 @@ describe('CategoriesPage', () => {
   })
 
   it('creates a category as Admin and refreshes the list', async () => {
-    useAuthStore.getState().setAuth('token', { id: 'a1', username: 'admin', email: 'a@x.com', role: 'Admin' })
+    useAuthStore.getState().setAuth('token', 'refresh-token', { id: 'a1', username: 'admin', email: 'a@x.com', role: 'Admin' })
     ;(categoryService.create as Mock).mockResolvedValue({ id: 'c2', name: 'Panes', description: null, isActive: true })
     renderCategories()
 
@@ -45,7 +45,7 @@ describe('CategoriesPage', () => {
   })
 
   it('deactivates a category from the table', async () => {
-    useAuthStore.getState().setAuth('token', { id: 'a1', username: 'admin', email: 'a@x.com', role: 'Admin' })
+    useAuthStore.getState().setAuth('token', 'refresh-token', { id: 'a1', username: 'admin', email: 'a@x.com', role: 'Admin' })
     renderCategories()
     await screen.findByText('Pasteles')
 
@@ -54,7 +54,7 @@ describe('CategoriesPage', () => {
   })
 
   it('shows read-only catalog to Employee', async () => {
-    useAuthStore.getState().setAuth('token', { id: 'e1', username: 'emp', email: 'e@x.com', role: 'Employee' })
+    useAuthStore.getState().setAuth('token', 'refresh-token', { id: 'e1', username: 'emp', email: 'e@x.com', role: 'Employee' })
     renderCategories()
     expect(await screen.findByText('Pasteles')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /nueva categoría/i })).not.toBeInTheDocument()

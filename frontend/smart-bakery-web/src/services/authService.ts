@@ -27,4 +27,17 @@ export const authService = {
     const { data } = await api.get<UserDto>('/api/v1/auth/me')
     return data
   },
+
+  async refresh(refreshToken: string): Promise<AuthResponse> {
+    const { data } = await api.post<AuthResponse>('/api/v1/auth/refresh', { refreshToken })
+    return data
+  },
+
+  async logout(refreshToken: string | null): Promise<void> {
+    await api.post('/api/v1/auth/logout', { refreshToken })
+  },
+
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    await api.post('/api/v1/auth/change-password', { currentPassword, newPassword })
+  },
 }

@@ -40,6 +40,8 @@ export function ProductsPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<ProductDto | null>(null)
   const [viewing, setViewing] = useState<ProductDto | null>(null)
+  const [stockProduct, setStockProduct] = useState<ProductDto | null>(null)
+  const [stockQty, setStockQty] = useState('')
 
   const productsQuery = useQuery({
     queryKey: ['products', page, search, categoryFilter, statusFilter],
@@ -68,6 +70,15 @@ export function ProductsPage() {
     queryKey: ['products', 'price-history', viewing?.id],
     queryFn: () => productService.getPriceHistory(viewing!.id),
     enabled: viewing !== null,
+  })
+
+  const stockMutation = useMutation({
+    mutationFn: () => productService.receiveStock(stockProduct!.id, Number(stockQty)),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['products'] })
+      setStockProduct(null)
+      setStockQty('')
+    },
   })
 
   // Al cambiar un filtro se vuelve a la primera página.
@@ -151,6 +162,7 @@ export function ProductsPage() {
                 <TableHead>Nombre</TableHead>
                 <TableHead>Categoría</TableHead>
                 <TableHead className="text-right">Precio</TableHead>
+                <TableHead className="text-right">Stock</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead className="w-56 text-right">Acciones</TableHead>
               </TableRow>
@@ -185,6 +197,9 @@ export function ProductsPage() {
                   <TableCell className="font-medium">{product.name}</TableCell>
                   <TableCell className="text-muted-foreground">{product.categoryName}</TableCell>
                   <TableCell className="text-right">{currency.format(product.price)}</TableCell>
+                  <TableCell className="text-right">
+                    <Badge variant={product.stock <= 0 ? 'destructive' : 'secondary'}>{product.stock}</Badge>
+                  </TableCell>
                   <TableCell>
                     <Badge variant={product.isActive ? 'default' : 'secondary'}>
                       {product.isActive ? 'Activo' : 'Inactivo'}
@@ -201,6 +216,9 @@ export function ProductsPage() {
                           <Button variant="outline" size="sm" onClick={() => openEdit(product)}>
                             <Pencil className="size-4" />
                             Editar
+                          </Button>
+                          <Button variant="outline" size="sm" onClick={() => setStockProduct(product)}>
+                            + Stock
                           </Button>
                           <Button
                             variant="ghost"
@@ -243,6 +261,27 @@ export function ProductsPage() {
       )}
 
       <ProductFormDialog open={formOpen} onOpenChange={setFormOpen} product={editing} />
+
+      <Dialog open={stockProduct !== null} onOpenChange={(open) => !open && setStockProduct(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Registrar producción</DialogTitle>
+            <DialogDescription>Sumar unidades horneadas al stock de "{stockProduct?.name}".</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <Input type="number" min="1" placeholder="Cantidad de unidades" value={stockQty} onChange={(e) => setStockQty(e.target.value)} />
+            {stockMutation.isError && (
+              <p className="text-sm text-destructive">{getApiErrorMessage(stockMutation.error)}</p>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setStockProduct(null)}>Cancelar</Button>
+              <Button disabled={!stockQty || Number(stockQty) <= 0 || stockMutation.isPending} onClick={() => stockMutation.mutate()}>
+                Agregar
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={viewing !== null} onOpenChange={(open) => !open && setViewing(null)}>
         <DialogContent>

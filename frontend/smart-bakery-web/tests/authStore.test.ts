@@ -19,14 +19,14 @@ describe('authStore', () => {
   })
 
   it('setAuth stores the token and the user', () => {
-    useAuthStore.getState().setAuth('jwt-token', user)
+    useAuthStore.getState().setAuth('jwt-token', 'refresh-token', user)
 
     expect(useAuthStore.getState().token).toBe('jwt-token')
     expect(useAuthStore.getState().user?.username).toBe('ana')
   })
 
   it('logout clears the session', () => {
-    useAuthStore.getState().setAuth('jwt-token', user)
+    useAuthStore.getState().setAuth('jwt-token', 'refresh-token', user)
     useAuthStore.getState().logout()
 
     expect(useAuthStore.getState().token).toBeNull()

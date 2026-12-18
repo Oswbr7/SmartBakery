@@ -1,13 +1,12 @@
 import axios, { AxiosError } from 'axios'
 import { useAuthStore } from '@/stores/authStore'
-import type { ApiErrorBody } from '@/types/api'
+import type { ApiErrorBody, AuthResponse } from '@/types/api'
 
 // El frontend SOLO habla con la API .NET (nunca con PostgreSQL ni Python).
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? 'https://localhost:5001',
 })
 
-// Adjunta el JWT de la sesión y un ID de correlación a cada request.
 api.interceptors.request.use((config) => {
   const token = useAuthStore.getState().token
   if (token) {
@@ -17,14 +16,53 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-// Un 401 significa token ausente/expirado: se cierra la sesión y se vuelve al login.
+// Promesa única para que varias respuestas 401 simultáneas compartan UN solo refresh.
+let refreshPromise: Promise<AuthResponse> | null = null
+
+async function tryRefreshSession(): Promise<AuthResponse | null> {
+  const refreshToken = useAuthStore.getState().refreshToken
+  if (!refreshToken) return null
+
+  refreshPromise ??= axios
+    .post<AuthResponse>(`${api.defaults.baseURL}/api/v1/auth/refresh`, { refreshToken })
+    .then((response) => {
+      const data = response.data
+      useAuthStore.getState().setTokens(data.accessToken, data.refreshToken)
+      return data
+    })
+    .finally(() => {
+      refreshPromise = null
+    })
+
+  try {
+    return await refreshPromise
+  } catch {
+    return null
+  }
+}
+
 api.interceptors.response.use(
   (response) => response,
-  (error: AxiosError) => {
-    if (error.response?.status === 401 && window.location.pathname !== '/login') {
+  async (error: AxiosError) => {
+    const originalRequest = error.config as (typeof error.config & { _retry?: boolean }) | undefined
+    const url = originalRequest?.url ?? ''
+    const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/refresh')
+
+    if (error.response?.status === 401 && originalRequest && !isAuthEndpoint && !originalRequest._retry) {
+      originalRequest._retry = true
+      const refreshed = await tryRefreshSession()
+
+      if (refreshed) {
+        originalRequest.headers.Authorization = `Bearer ${refreshed.accessToken}`
+        return api(originalRequest)
+      }
+
       useAuthStore.getState().logout()
-      window.location.assign('/login')
+      if (window.location.pathname !== '/login') {
+        window.location.assign('/login')
+      }
     }
+
     return Promise.reject(error)
   },
 )

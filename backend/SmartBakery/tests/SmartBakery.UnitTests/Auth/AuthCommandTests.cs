@@ -105,11 +105,12 @@ public class RegisterUserCommandHandlerTests
 public class LoginCommandHandlerTests
 {
     private readonly IRepository<User> _userRepository = Substitute.For<IRepository<User>>();
+    private readonly IRepository<SmartBakery.Domain.Entities.RefreshToken> _refreshTokenRepository = Substitute.For<IRepository<SmartBakery.Domain.Entities.RefreshToken>>();
     private readonly IPasswordHasher _passwordHasher = Substitute.For<IPasswordHasher>();
     private readonly ITokenService _tokenService = Substitute.For<ITokenService>();
 
     private LoginCommandHandler CreateHandler() =>
-        new(_userRepository, _passwordHasher, _tokenService);
+        new(_userRepository, _refreshTokenRepository, _passwordHasher, _tokenService);
 
     // NOTA: el tercer argumento (params includes) debe matchearse explícitamente;
     // si se omite, NSubstitute solo matchea llamadas con el array vacío.
@@ -178,6 +179,8 @@ public class LoginCommandHandlerTests
         var expiresAt = DateTime.UtcNow.AddHours(1);
         _tokenService.GenerateToken(Arg.Any<User>(), Arg.Any<string>())
             .Returns(new TokenResult("jwt-token", expiresAt));
+        _tokenService.GenerateRefreshToken().Returns("refresh-value");
+        _tokenService.HashRefreshToken("refresh-value").Returns(new string('a', 64));
 
         var result = await CreateHandler().Handle(
             new LoginCommand("ana@smartbakery.local", "Password123!"),
@@ -185,6 +188,7 @@ public class LoginCommandHandlerTests
 
         Assert.Equal("jwt-token", result.AccessToken);
         Assert.Equal(expiresAt, result.ExpiresAt);
+        Assert.Equal("refresh-value", result.RefreshToken);
         Assert.Equal("ana", result.User.Username);
         Assert.Equal(Role.Employee, result.User.Role);
     }

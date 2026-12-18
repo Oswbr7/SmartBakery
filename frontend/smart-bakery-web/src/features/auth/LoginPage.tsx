@@ -31,7 +31,7 @@ export function LoginPage() {
   const loginMutation = useMutation({
     mutationFn: authService.login,
     onSuccess: (data) => {
-      setAuth(data.accessToken, data.user)
+      setAuth(data.accessToken, data.refreshToken, data.user)
       navigate('/dashboard')
     },
   })

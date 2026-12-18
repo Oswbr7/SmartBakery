@@ -65,6 +65,16 @@ public sealed class PredictionsController(ISender sender) : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>Plan de producción: cruza el pronóstico con el stock para indicar cuánto hornear.</summary>
+    [HttpGet("production-plan")]
+    public async Task<ActionResult<ProductionPlanDto>> GetProductionPlan(
+        [FromQuery] int days = 7,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await sender.Send(new GetProductionPlanQuery(days), cancellationToken);
+        return Ok(result);
+    }
+
     /// <summary>Pronóstico recursivo de demanda a N días (1-30) para planear producción.</summary>
     [HttpGet("forecast")]
     public async Task<ActionResult<DemandForecastResult>> GetForecast(

@@ -13,6 +13,12 @@ public sealed class Product : Entity, IHasUpdatedAt
     public string? Description { get; private set; }
     public decimal Price { get; private set; }
     public bool IsActive { get; private set; }
+
+    /// <summary>
+    /// Unidades disponibles en stock. Puede quedar negativo si se vende sin
+    /// haber registrado producción (señal de faltante en el plan de producción).
+    /// </summary>
+    public int Stock { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
@@ -45,4 +51,17 @@ public sealed class Product : Entity, IHasUpdatedAt
 
     // Un producto con ventas históricas no se borra: se desactiva.
     public void Deactivate() => IsActive = false;
+
+    /// <summary>Registra ingreso de producción terminada (unidades > 0).</summary>
+    public void ReceiveStock(int quantity)
+    {
+        Guard.AgainstNegativeOrZero(quantity, nameof(Stock));
+        Stock += quantity;
+    }
+
+    /// <summary>Descuenta unidades vendidas o ajusta inventario.</summary>
+    public void AdjustStock(int delta)
+    {
+        Stock += delta;
+    }
 }

@@ -10,9 +10,9 @@ Documentación de diseño en [`Docs/`](Docs/) y **tour interactivo de aprendizaj
 
 | Módulo | Descripción | Roles |
 |---|---|---|
-| **Auth** | Registro, login con JWT (PBKDF2 para contraseñas) y roles `Admin` / `Employee` | Todos |
-| **Dashboard** | KPIs del día/mes, ventas en el tiempo, top productos, ingresos por categoría y demanda predicha para mañana | Todos |
-| **Productos y Categorías** | CRUD completo, filtros, búsqueda, paginación, activar/desactivar (soft delete) e **historial de precios** | Lectura: todos · Escritura: Admin |
+| **Auth** | Registro, login con JWT + **refresh tokens con rotación**, logout con revocación, cambio de contraseña y bloqueo de 15 min tras 5 intentos fallidos | Todos |
+| **Dashboard** | KPIs del día/mes, ventas en el tiempo, top productos, ingresos por categoría, **plan de producción semanal con stock** y gráfica Predicho vs Real | Todos |
+| **Productos y Categorías** | CRUD completo, filtros, búsqueda, paginación, activar/desactivar, **stock con ingreso de producción** e **historial de precios** | Lectura: todos · Escritura: Admin |
 | **Promociones** | CRUD por rango de fechas y **auto-aplicación de la mejor promoción vigente** al vender (el descuento manual tiene prioridad) | Lectura: todos · Escritura: Admin |
 | **Ventas** | Registro con carrito, descuentos automáticos/manuales, historial filtrado por fechas y detalle. El backend calcula los totales y conserva el precio histórico | Todos |
 | **Dashboard** | KPIs del día/mes, ventas en el tiempo, top productos, ingresos por categoría, producción sugerida a 7 días y **gráfica Predicho vs Real** | Todos |
@@ -131,7 +131,7 @@ UPDATE users SET role_id = '01920000-0000-7000-8000-000000000001' WHERE email = 
 
 ## Tests y calidad
 
-**177 tests unitarios/integración + 1 flujo E2E en navegador** (120 backend · 31 frontend · 26 ML service). El backend incluye tests de integración contra PostgreSQL real en una base de datos dedicada (`smart_bakery_tests`), con un cliente ML simulado para no depender de Python en CI.
+**181 tests unitarios/integración + 1 flujo E2E en navegador** (125 backend · 32 frontend · 26 ML service). El backend incluye tests de integración contra PostgreSQL real en una base de datos dedicada (`smart_bakery_tests`), con un cliente ML simulado para no depender de Python en CI.
 
 ```powershell
 # Backend (no usar --nologo: el runner Microsoft.Testing.Platform no lo soporta)

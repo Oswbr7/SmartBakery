@@ -84,6 +84,13 @@ public sealed class CreateSaleCommandHandler(
 
         var sale = Sale.Create(request.UserId, request.SaleDate, lines, discountAmount, appliedPromotionId);
 
+        // Descontar del stock las unidades vendidas.
+        foreach (var line in lines)
+        {
+            line.Product.AdjustStock(-line.Quantity);
+            productRepository.Update(line.Product);
+        }
+
         saleRepository.Add(sale);
         await saleRepository.SaveChangesAsync(cancellationToken);
 

@@ -255,9 +255,45 @@ Autenticar usuario.
     "username": "admin",
     "email": "admin@smartbakery.local",
     "role": "Admin"
-  }
+  },
+  "refreshToken": "opaque-token",
+  "refreshTokenExpiresAt": "2026-10-08T20:00:00Z"
 }
 ```
+
+---
+
+# 8.1 POST /api/v1/auth/refresh
+
+Rota el refresh token (revoca el anterior y emite un nuevo par de tokens).
+
+```json
+{ "refreshToken": "opaque-token" }
+```
+
+Respuesta: mismo formato que `/login`. Un token revocado o expirado devuelve `401`.
+
+# 8.2 POST /api/v1/auth/logout
+
+Revoca el refresh token indicado (`204 No Content`).
+
+# 8.3 POST /api/v1/auth/change-password
+
+Autenticado. Verifica la contraseña actual, actualiza el hash y revoca todas las sesiones activas (`204 No Content`).
+
+```json
+{ "currentPassword": "Password123!", "newPassword": "NewPassword456!" }
+```
+
+# 8.4 Bloqueo temporal
+
+Tras **5 intentos fallidos** de login consecutivos, la cuenta se bloquea durante **15 minutos**. El contador se reinicia al iniciar sesión correctamente.
+
+# 8.5 Stock y plan de producción
+
+- `POST /api/v1/products/{id}/stock` (Admin): suma unidades horneadas al stock (`{ "quantity": 24 }`).
+- Al registrar una venta, el stock de cada producto se descuenta automáticamente.
+- `GET /api/v1/predictions/production-plan?days=7`: cruza el pronóstico con el stock actual y devuelve `requiredProduction` por producto.
 
 ---
 
