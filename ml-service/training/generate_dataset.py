@@ -287,6 +287,7 @@ def write_import_sql(
 ) -> None:
     """Escribe import.sql: TRUNCATE + COPY desde los CSV (rutas absolutas)."""
     csv = lambda name: str(out_dir / name).replace("\\", "/")  # noqa: E731
+    sales_cols = "id, sale_date, user_id, subtotal, discount_amount, total_amount, created_at"
 
     sql = f"""-- Smart Bakery — Carga del dataset sintético en PostgreSQL.
 -- Generado automáticamente por training/generate_dataset.py.
@@ -311,7 +312,7 @@ TRUNCATE sale_items, sales, promotions, products, categories CASCADE;
 \\copy categories FROM '{csv("categories.csv")}' WITH (FORMAT csv, HEADER true)
 \\copy products FROM '{csv("products.csv")}' WITH (FORMAT csv, HEADER true)
 \\copy promotions FROM '{csv("promotions.csv")}' WITH (FORMAT csv, HEADER true)
-\\copy sales (id, sale_date, user_id, subtotal, discount_amount, total_amount, created_at) FROM '{csv("sales.csv")}' WITH (FORMAT csv, HEADER true)
+\\copy sales ({sales_cols}) FROM '{csv("sales.csv")}' WITH (FORMAT csv, HEADER true)
 \\copy sale_items FROM '{csv("sale_items.csv")}' WITH (FORMAT csv, HEADER true)
 
 COMMIT;

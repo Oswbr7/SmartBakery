@@ -213,7 +213,8 @@ public class AuthFlowTests(AuthApiFactory factory)
 
         var sale = await saleResponse.Content.ReadFromJsonAsync<Application.Sales.SaleDto>(TestContext.Current.CancellationToken);
         Assert.NotNull(sale);
-        Assert.Equal(200.00m, sale.TotalAmount);
+        // Subtotal bruto: puede haber promociones activas creadas por otros tests.
+        Assert.Equal(200.00m, sale.Subtotal);
 
         var meResponse = await _client.GetAsync("/api/v1/auth/me", TestContext.Current.CancellationToken);
         var me = await meResponse.Content.ReadFromJsonAsync<UserDto>(TestContext.Current.CancellationToken);

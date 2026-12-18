@@ -54,10 +54,10 @@ public class BusinessFeaturesEndpointTests(AuthApiFactory factory)
     {
         await AuthenticateAsAdminAsync();
 
-        // 1. Crear promoción vigente hoy (15%)
+        // 1. Crear promoción vigente hoy (50% para ganar sobre otras promos del entorno)
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var promoResp = await _client.PostAsJsonAsync("/api/v1/promotions",
-            new { name = $"Promo-{UniqueSuffix()}", description = (string?)null, discountPercentage = 15m, startDate = today.AddDays(-1), endDate = today.AddDays(1) },
+            new { name = $"Promo-{UniqueSuffix()}", description = (string?)null, discountPercentage = 50m, startDate = today.AddDays(-1), endDate = today.AddDays(1) },
             TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Created, promoResp.StatusCode);
         var promo = await promoResp.Content.ReadFromJsonAsync<PromotionDto>(JsonOptions, TestContext.Current.CancellationToken);
@@ -82,8 +82,8 @@ public class BusinessFeaturesEndpointTests(AuthApiFactory factory)
         var sale = await saleResp.Content.ReadFromJsonAsync<SaleDto>(JsonOptions, TestContext.Current.CancellationToken);
         Assert.NotNull(sale);
         Assert.Equal(400m, sale.Subtotal);
-        Assert.Equal(60m, sale.DiscountAmount);
-        Assert.Equal(340m, sale.TotalAmount);
+        Assert.Equal(200m, sale.DiscountAmount);
+        Assert.Equal(200m, sale.TotalAmount);
         Assert.Equal(promo!.Id, sale.PromotionId);
 
         // 3. Cambiar precio y consultar historial
