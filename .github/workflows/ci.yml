@@ -200,7 +200,7 @@ jobs:
               with conn.cursor() as cur:
                   cur.execute('TRUNCATE sale_items, sales, promotions, products, categories CASCADE;')
                   cur.execute(\"INSERT INTO users (id, username, email, password_hash, role_id, is_active, created_at, updated_at) VALUES (%s, 'synthetic', 'syn@local', 'x', '01920000-0000-7000-8000-000000000002', true, now(), now()) ON CONFLICT (id) DO NOTHING;\", (uid,))
-                  for tbl, fname in [('categories','categories.csv'), ('products','products.csv'), ('promotions','promotions.csv'), ('sales (id, sale_date, user_id, subtotal, discount_amount, total_amount, created_at)','sales.csv'), ('sale_items','sale_items.csv')]:
+                  for tbl, fname in [('categories','categories.csv'), ('products (id, category_id, name, description, price, is_active, stock, created_at, updated_at)','products.csv'), ('promotions','promotions.csv'), ('sales (id, sale_date, user_id, subtotal, discount_amount, total_amount, created_at)','sales.csv'), ('sale_items','sale_items.csv')]:
                       with open(raw / fname, 'rb') as f:
                           with cur.copy(f'COPY {tbl} FROM STDIN WITH (FORMAT csv, HEADER true)') as cp:
                               while chunk := f.read(65536): cp.write(chunk)
