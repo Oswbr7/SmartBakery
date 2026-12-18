@@ -57,8 +57,11 @@ class ModelService:
             try:
                 self._load_dataset_from_postgres(settings.database_url)
                 return
-            except Exception as exc:
-                logger.warning("PostgreSQL load failed (%s); falling back to CSV files.", exc)
+        except Exception as exc:
+            logger.warning(
+                "PostgreSQL load failed (%s: %s); falling back to CSV files.",
+                type(exc).__name__, exc,
+            )
 
         self._load_dataset_from_csv()
 
@@ -114,9 +117,9 @@ class ModelService:
             raise DatasetNotFoundError("PostgreSQL has no active products or sales to train on.")
 
         # Mismos tipos que los CSV para reutilizar el pipeline sin cambios.
-        for col in ("price",):
-            products[col] = products[col].astype(float)
-        promotions["discount_percentage"] = promotions["discount_percentage"].astype(float)
+        products["price"] = products["price"].astype(float)
+        if not promotions.empty:
+            promotions["discount_percentage"] = promotions["discount_percentage"].astype(float)
 
         self._products = products
         self._promotions = promotions
