@@ -17,7 +17,7 @@ function renderLogin() {
       <MemoryRouter initialEntries={['/login']}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/products" element={<div>Página de productos</div>} />
+          <Route path="/dashboard" element={<div>Página de productos</div>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,

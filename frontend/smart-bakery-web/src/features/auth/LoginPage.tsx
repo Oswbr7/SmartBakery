@@ -32,7 +32,7 @@ export function LoginPage() {
     mutationFn: authService.login,
     onSuccess: (data) => {
       setAuth(data.accessToken, data.user)
-      navigate('/products')
+      navigate('/dashboard')
     },
   })
 
