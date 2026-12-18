@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     model_storage_path: Path = BASE_DIR / "models"
     dataset_path: Path = BASE_DIR / "datasets"
     ml_service_api_key: str = ""
+    # Si está definida (postgresql://...), el entrenamiento lee directo de PostgreSQL.
+    database_url: str = ""
 
 
 settings = Settings()

@@ -30,6 +30,15 @@ public sealed class MachineLearningClient(HttpClient httpClient, ILogger<Machine
         return await ReadAsync<MachineLearningPrediction>(response, cancellationToken);
     }
 
+    public async Task<DemandForecastResult> ForecastAsync(int days, IReadOnlyList<Guid>? productIds = null, CancellationToken cancellationToken = default)
+    {
+        var response = await SendAsync(
+            () => httpClient.PostAsJsonAsync("/forecast", new { days, productIds }, JsonOptions, cancellationToken),
+            cancellationToken);
+
+        return await ReadAsync<DemandForecastResult>(response, cancellationToken);
+    }
+
     public async Task<MachineLearningModelInfo> GetModelInfoAsync(CancellationToken cancellationToken = default)
     {
         var response = await SendAsync(() => httpClient.GetAsync("/model", cancellationToken), cancellationToken);

@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SmartBakery.Application.Common.Interfaces;
 using SmartBakery.Application.Common.Pagination;
 using SmartBakery.Application.Predictions;
 using SmartBakery.Application.Predictions.Commands;
@@ -51,6 +52,16 @@ public sealed class PredictionsController(ISender sender) : ControllerBase
     public async Task<ActionResult<BatchPredictionsDto>> CreateBatch(CreateBatchRequest request, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new RequestPredictionBatchCommand(request.Date, request.ProductIds), cancellationToken);
+        return Ok(result);
+    }
+
+    /// <summary>Pronóstico recursivo de demanda a N días (1-30) para planear producción.</summary>
+    [HttpGet("forecast")]
+    public async Task<ActionResult<DemandForecastResult>> GetForecast(
+        [FromQuery] int days = 7,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await sender.Send(new GetDemandForecastQuery(days), cancellationToken);
         return Ok(result);
     }
 }

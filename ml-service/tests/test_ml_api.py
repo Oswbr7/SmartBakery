@@ -81,7 +81,21 @@ def test_full_training_and_prediction_flow(client):
     assert pred_response.status_code == 200
     prediction = pred_response.json()
     assert prediction["prediction"] >= 0.0
+    if trained["algorithm"] == "random_forest":
+        assert prediction["low"] <= prediction["prediction"] <= prediction["high"]
     assert prediction["modelVersion"] == "v1"
+
+    # POST /forecast: pronóstico recursivo de 7 días
+    forecast = client.post("/forecast", json={"days": 7, "productIds": [product_id]})
+    assert forecast.status_code == 200
+    fc = forecast.json()
+    assert fc["days"] == 7
+    assert len(fc["products"]) == 1
+    assert len(fc["products"][0]["daily"]) == 7
+    assert fc["products"][0]["totalQuantity"] >= 0.0
+    if fc["algorithm"] == "random_forest":
+        item = fc["products"][0]
+        assert item["lowTotal"] <= item["totalQuantity"] <= item["highTotal"]
 
     # Un segundo entrenamiento genera el candidato v2 sin pisar la producción (v1).
     second = client.post("/train", params={"rf_estimators": 5})

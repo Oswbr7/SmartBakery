@@ -21,6 +21,37 @@ class PredictionResponse(CamelModel):
     prediction: float
     model_version: str = Field(alias="modelVersion")
     algorithm: str
+    low: float | None = None
+    high: float | None = None
+
+
+class ForecastRequest(CamelModel):
+    days: int = Field(default=7, ge=1, le=30)
+    product_ids: list[str] | None = Field(default=None, alias="productIds")
+
+
+class ForecastDay(CamelModel):
+    date: date
+    quantity: float
+    low: float | None = None
+    high: float | None = None
+
+
+class ProductForecast(CamelModel):
+    product_id: str = Field(alias="productId")
+    product_name: str = Field(alias="productName")
+    total_quantity: float = Field(alias="totalQuantity")
+    low_total: float | None = Field(default=None, alias="lowTotal")
+    high_total: float | None = Field(default=None, alias="highTotal")
+    daily: list[ForecastDay]
+
+
+class ForecastResponse(CamelModel):
+    start_date: date = Field(alias="startDate")
+    days: int
+    algorithm: str
+    model_version: str = Field(alias="modelVersion")
+    products: list[ProductForecast]
 
 
 class ModelInfoResponse(CamelModel):
@@ -29,6 +60,7 @@ class ModelInfoResponse(CamelModel):
     trained_at: str = Field(alias="trainedAt")
     train_end_date: str = Field(alias="trainEndDate")
     best_by: str = Field(alias="bestBy")
+    feature_importance: dict[str, float] | None = Field(default=None, alias="featureImportance")
 
 
 class MetricsResponse(CamelModel):

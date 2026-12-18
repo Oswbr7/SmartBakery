@@ -56,7 +56,12 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>, IAsyncLifet
             mlClient.GetModelInfoAsync(Arg.Any<CancellationToken>())
                 .Returns(new MachineLearningModelInfo("v-test", "random_forest", DateTimeOffset.UtcNow, "2026-05-12T00:00:00", "val_mae"));
             mlClient.PredictAsync(Arg.Any<Guid>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
-                .Returns(new MachineLearningPrediction(20.4m, "v-test", "random_forest"));
+                .Returns(new MachineLearningPrediction(20.4m, "v-test", "random_forest", 16m, 25m));
+            mlClient.ForecastAsync(Arg.Any<int>(), Arg.Any<IReadOnlyList<Guid>?>(), Arg.Any<CancellationToken>())
+                .Returns(call => new DemandForecastResult(
+                    new DateOnly(2026, 12, 12), call.ArgAt<int>(0), "random_forest", "v-test",
+                    [new ProductDemandForecast(Guid.NewGuid(), "Pastel Test", 100m, 80m, 120m,
+                        [new ForecastDayPoint(new DateOnly(2026, 12, 12), 14.3m, 11m, 18m)])]));
             mlClient.TrainAsync(Arg.Any<CancellationToken>())
                 .Returns(new MachineLearningTrainingResult("v-candidate", "random_forest", 1000,
                     new Dictionary<string, ModelSplitMetrics>

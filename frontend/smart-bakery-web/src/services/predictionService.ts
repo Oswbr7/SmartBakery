@@ -28,6 +28,23 @@ export interface BatchPredictionsResponse {
   }[]
 }
 
+export interface ProductForecast {
+  productId: string
+  productName: string
+  totalQuantity: number
+  lowTotal: number | null
+  highTotal: number | null
+  daily: { date: string; quantity: number; low: number | null; high: number | null }[]
+}
+
+export interface ForecastResponse {
+  startDate: string
+  days: number
+  algorithm: string
+  modelVersion: string
+  products: ProductForecast[]
+}
+
 export const predictionService = {
   async getPaged(params: GetPredictionsParams): Promise<PagedResult<PredictionDto>> {
     const { data } = await api.get<PagedResult<PredictionDto>>('/api/v1/predictions', { params })
@@ -43,6 +60,13 @@ export const predictionService = {
     const { data } = await api.post<BatchPredictionsResponse>('/api/v1/predictions/batch', {
       date,
       productIds,
+    })
+    return data
+  },
+
+  async getForecast(days = 7): Promise<ForecastResponse> {
+    const { data } = await api.get<ForecastResponse>('/api/v1/predictions/forecast', {
+      params: { days },
     })
     return data
   },

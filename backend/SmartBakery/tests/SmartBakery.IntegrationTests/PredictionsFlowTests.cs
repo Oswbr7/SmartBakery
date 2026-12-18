@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
 using SmartBakery.Application.Auth;
+using SmartBakery.Application.Common.Interfaces;
 using SmartBakery.Application.Common.Pagination;
 using SmartBakery.Application.Predictions;
 using SmartBakery.Domain.Entities;
@@ -69,6 +70,13 @@ public class PredictionsFlowTests(AuthApiFactory factory)
             new { date = predictionDate, productIds = new[] { productId } },
             TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, batch.StatusCode);
+
+        // Pronóstico a 7 días (incluye intervalo P10–P90)
+        var forecast = await _client.GetFromJsonAsync<DemandForecastResult>(
+            "/api/v1/predictions/forecast?days=7", TestContext.Current.CancellationToken);
+        Assert.NotNull(forecast);
+        Assert.Equal(7, forecast.Days);
+        Assert.Equal(11m, forecast.Products[0].Daily[0].Low);
     }
 
     [Fact]

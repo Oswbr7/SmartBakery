@@ -115,6 +115,14 @@ export function DashboardPage() {
     retry: false,
   })
 
+  // Pronóstico recursivo de 7 días para planear la producción semanal.
+  const weeklyForecastQuery = useQuery({
+    queryKey: ['predictions', 'forecast', 7],
+    queryFn: () => predictionService.getForecast(7),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  })
+
   const chartError =
     overTimeQuery.isError || topProductsQuery.isError || byCategoryQuery.isError
       ? getApiErrorMessage(overTimeQuery.error ?? topProductsQuery.error ?? byCategoryQuery.error)
@@ -301,6 +309,61 @@ export function DashboardPage() {
               </CardContent>
             </Card>
           </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Producción sugerida — próximos 7 días</CardTitle>
+              <CardDescription>
+                Unidades estimadas por producto (con rango P10–P90 del modelo) a partir de{' '}
+                {weeklyForecastQuery.data
+                  ? new Date(`${weeklyForecastQuery.data.startDate}T00:00:00`).toLocaleDateString('es-MX')
+                  : 'mañana'}
+                .
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {weeklyForecastQuery.isLoading && (
+                <p className="text-sm text-muted-foreground">Calculando pronóstico semanal…</p>
+              )}
+              {weeklyForecastQuery.isError && (
+                <p className="text-sm text-muted-foreground">
+                  Inicia el ML service en el puerto 8000 para ver la producción sugerida.
+                </p>
+              )}
+              {weeklyForecastQuery.data && (
+                <div className="space-y-4">
+                  <div className="h-72">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        data={weeklyForecastQuery.data.products}
+                        layout="vertical"
+                        margin={{ top: 4, right: 24, left: 8, bottom: 0 }}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                        <XAxis type="number" fontSize={12} />
+                        <YAxis type="category" dataKey="productName" width={180} fontSize={12} />
+                        <Tooltip formatter={(value) => [`${Number(value).toFixed(1)} uds.`, 'Producción 7 días']} />
+                        <Bar dataKey="totalQuantity" fill="#ec4899" radius={[0, 4, 4, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {weeklyForecastQuery.data.products
+                      .filter((p) => p.lowTotal !== null && p.highTotal !== null)
+                      .slice(0, 4)
+                      .map((p) => (
+                        <Badge key={p.productId} variant="secondary">
+                          {p.productName}: {p.totalQuantity.toFixed(0)} uds. (rango {p.lowTotal!.toFixed(0)}–{p.highTotal!.toFixed(0)})
+                        </Badge>
+                      ))}
+                    <Badge className="bg-sky-100 text-sky-700 hover:bg-sky-100">
+                      Modelo {weeklyForecastQuery.data.modelVersion}
+                    </Badge>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </>
       )}
     </div>

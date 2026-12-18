@@ -8,6 +8,8 @@ public interface IMachineLearningClient
 {
     Task<MachineLearningPrediction> PredictAsync(Guid productId, DateOnly date, CancellationToken cancellationToken = default);
 
+    Task<DemandForecastResult> ForecastAsync(int days, IReadOnlyList<Guid>? productIds = null, CancellationToken cancellationToken = default);
+
     Task<MachineLearningModelInfo> GetModelInfoAsync(CancellationToken cancellationToken = default);
 
     Task<MachineLearningMetrics> GetMetricsAsync(CancellationToken cancellationToken = default);
@@ -19,14 +21,32 @@ public interface IMachineLearningClient
     Task RejectModelAsync(string version, CancellationToken cancellationToken = default);
 }
 
-public sealed record MachineLearningPrediction(decimal Prediction, string ModelVersion, string Algorithm);
+public sealed record MachineLearningPrediction(decimal Prediction, string ModelVersion, string Algorithm, decimal? Low = null, decimal? High = null);
+
+public sealed record DemandForecastResult(
+    DateOnly StartDate,
+    int Days,
+    string Algorithm,
+    string ModelVersion,
+    IReadOnlyList<ProductDemandForecast> Products);
+
+public sealed record ProductDemandForecast(
+    Guid ProductId,
+    string ProductName,
+    decimal TotalQuantity,
+    decimal? LowTotal,
+    decimal? HighTotal,
+    IReadOnlyList<ForecastDayPoint> Daily);
+
+public sealed record ForecastDayPoint(DateOnly Date, decimal Quantity, decimal? Low, decimal? High);
 
 public sealed record MachineLearningModelInfo(
     string Version,
     string Algorithm,
     DateTimeOffset TrainedAt,
     string TrainEndDate,
-    string BestBy);
+    string BestBy,
+    IReadOnlyDictionary<string, double>? FeatureImportance = null);
 
 public sealed record MachineLearningMetrics(
     string Version,

@@ -24,12 +24,16 @@ services:
     build: ./ml-service
     environment:
       ML_SERVICE_API_KEY: ${ML_SERVICE_API_KEY:-}
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/smart_bakery
     volumes:
-      # Reutiliza los CSV y modelos .joblib locales si ya los generaste.
+      # Fallback a CSV/modelos locales si la BD aún está vacía.
       - ./ml-service/datasets:/app/datasets
       - ./ml-service/models:/app/models
     ports:
       - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 10s

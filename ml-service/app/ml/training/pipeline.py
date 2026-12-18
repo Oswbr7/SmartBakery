@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.impute import SimpleImputer
+from sklearn.inspection import permutation_importance
 from sklearn.linear_model import LinearRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
@@ -107,11 +108,32 @@ def train_and_compare(
         "random_forest": {"n_estimators": rf_estimators, "random_state": random_state},
     }
 
+    # Importancia por permutación sobre test (muestra de hasta 3,000 filas
+    # para mantener rápido el entrenamiento en datasets grandes).
+    test_sample = test.sample(min(len(test), 3000), random_state=random_state)
+    perm = permutation_importance(
+        models[best_name],
+        test_sample[FEATURE_NAMES],
+        test_sample[TARGET],
+        n_repeats=5,
+        random_state=random_state,
+        scoring="neg_mean_absolute_error",
+    )
+    feature_importance = {
+        name: round(float(importance), 4)
+        for name, importance in sorted(
+            zip(FEATURE_NAMES, perm.importances_mean, strict=True),
+            key=lambda pair: pair[1],
+            reverse=True,
+        )
+    }
+
     bundle = {
         "model": models[best_name],
         "algorithm": best_name,
         "feature_names": FEATURE_NAMES,
         "hyperparameters": hyperparameters,
+        "feature_importance": feature_importance,
         "prices": prices.to_dict(),
         "promotion_intervals": _serialize_promotions(promo_discount_by_date),
         "trained_at": pd.Timestamp.now(tz="UTC").isoformat(),

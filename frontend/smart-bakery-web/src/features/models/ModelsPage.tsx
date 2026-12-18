@@ -29,6 +29,7 @@ export function ModelsPage() {
   const modelsQuery = useQuery({ queryKey: ['models'], queryFn: modelService.getAll })
   const experimentsQuery = useQuery({ queryKey: ['models', 'experiments'], queryFn: modelService.getExperiments })
   const monitoringQuery = useQuery({ queryKey: ['models', 'monitoring'], queryFn: modelService.getMonitoring })
+  const currentModelQuery = useQuery({ queryKey: ['models', 'current'], queryFn: modelService.getCurrent, retry: false })
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['models'] })
@@ -97,6 +98,40 @@ export function ModelsPage() {
                 <p className="text-xl font-semibold">{monitoring.withinOneUnitPercent?.toFixed(1)}%</p>
               </div>
             </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>¿Qué factores más influyen en la demanda?</CardTitle>
+          <CardDescription>
+            Importancia por permutación sobre el set de test: cuánto aumenta el error si se altera cada variable.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {currentModelQuery.data?.featureImportance ? (
+            <div className="space-y-2">
+              {Object.entries(currentModelQuery.data.featureImportance)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 6)
+                .map(([feature, value]) => (
+                  <div key={feature} className="flex items-center gap-3">
+                    <span className="w-40 font-mono text-xs text-muted-foreground">{feature}</span>
+                    <div className="h-2 flex-1 rounded-full bg-pink-100">
+                      <div
+                        className="h-2 rounded-full bg-gradient-to-r from-pink-500 to-sky-400"
+                        style={{ width: `${Math.min(100, Math.max(2, value * 100))}%` }}
+                      />
+                    </div>
+                    <span className="w-16 text-right text-xs font-medium">{value.toFixed(3)}</span>
+                  </div>
+                ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Promociona un modelo entrenado con la última versión para ver la importancia de variables.
+            </p>
           )}
         </CardContent>
       </Card>

@@ -35,6 +35,15 @@ export interface ModelMonitoringDto {
   withinOneUnitPercent: number | null
 }
 
+export interface CurrentModelInfo {
+  version: string
+  algorithm: string
+  trainedAt: string
+  trainEndDate: string
+  bestBy: string
+  featureImportance: Record<string, number> | null
+}
+
 export const modelService = {
   async getAll(): Promise<ModelVersionDto[]> {
     const { data } = await api.get<ModelVersionDto[]>('/api/v1/models')
@@ -63,6 +72,11 @@ export const modelService = {
 
   async getMonitoring(): Promise<ModelMonitoringDto> {
     const { data } = await api.get<ModelMonitoringDto>('/api/v1/models/monitoring')
+    return data
+  },
+
+  async getCurrent(): Promise<CurrentModelInfo> {
+    const { data } = await api.get<CurrentModelInfo>('/api/v1/models/current')
     return data
   },
 }
