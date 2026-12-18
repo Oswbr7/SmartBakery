@@ -47,9 +47,9 @@ test('flujo crítico: login → categoría → producto → venta → predicció
   await page.getByRole('button', { name: /registrar venta/i }).click()
   await expect(page.getByRole('button', { name: /nueva venta/i })).toBeVisible()
 
-  // 5. Generar predicción (usa el modelo promovido en el setup del CI)
+  // 5. Generar predicción (sobre un producto con >=30 días de historial)
   await page.getByRole('link', { name: 'Predicciones' }).click()
-  await selectByOptionText(page, '#pred-product', `Pastel E2E ${suffix}`)
+  await selectByOptionText(page, '#pred-product', 'Pastel de Chocolate')
   await page.getByRole('button', { name: 'Predecir' }).click()
   await expect(page.getByText(/\d+\.\d+\s*uds\./)).toBeVisible()
 })
