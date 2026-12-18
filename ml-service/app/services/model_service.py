@@ -177,6 +177,8 @@ class ModelService:
 
     def predict(self, product_id: str, target_date: date) -> dict[str, Any]:
         self.ensure_loaded()
+        # Recargar datos para incluir productos y ventas creados después del arranque.
+        self._load_dataset()
         assert self._daily is not None and self._products is not None and self._bundle is not None
 
         if product_id not in set(self._products["id"]):
@@ -192,6 +194,7 @@ class ModelService:
     def forecast(self, product_ids: list[str] | None, days: int) -> dict[str, Any]:
         """Pronóstico recursivo (solo lectura: no persiste en PostgreSQL)."""
         self.ensure_loaded()
+        self._load_dataset()
         assert self._daily is not None and self._products is not None and self._bundle is not None
 
         known_ids = set(self._products["id"])
