@@ -44,3 +44,4 @@ ml-service/datasets/**/*.csv
 ml-service/datasets/**/*.sql
 playwright-report/
 test-results/
+.coverage

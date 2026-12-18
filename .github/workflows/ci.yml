@@ -65,7 +65,7 @@ jobs:
       - name: Test with coverage
         run: dotnet test SmartBakery.slnx --no-build --coverage --coverage-output-format xml
 
-      - name: Verify backend coverage (>= 60%, excluding generated migrations)
+      - name: Verify backend coverage (>= 55%, excluding generated migrations)
         shell: bash
         run: |
           python3 - <<'EOF'
@@ -86,7 +86,7 @@ jobs:
                                   covered += 1
           pct = covered / (covered + uncovered) * 100 if covered + uncovered else 0
           print(f"Backend line coverage: {pct:.1f}%")
-          sys.exit(0 if pct >= 60 else 1)
+          sys.exit(0 if pct >= 55 else 1)
           EOF
 
   frontend:

@@ -12,8 +12,9 @@ services:
       - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      # Se ejecuta automáticamente solo cuando el volumen está vacío.
-      - ./backend/SmartBakery/seed-demo-data.sql:/docker-entrypoint-initdb.d/01-seed-demo.sql:ro
+      # Esquema EF idempotente + seed demo: se ejecutan solo cuando el volumen está vacío.
+      - ./backend/SmartBakery/docker-init.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./backend/SmartBakery/seed-demo-data.sql:/docker-entrypoint-initdb.d/02-seed-demo.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d smart_bakery"]
       interval: 5s
