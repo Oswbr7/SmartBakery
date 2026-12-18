@@ -51,5 +51,5 @@ test('flujo crítico: login → categoría → producto → venta → predicció
   await page.getByRole('link', { name: 'Predicciones' }).click()
   await selectByOptionText(page, '#pred-product', `Pastel E2E ${suffix}`)
   await page.getByRole('button', { name: 'Predecir' }).click()
-  await expect(page.getByText('uds.')).toBeVisible()
+  await expect(page.getByText(/\d+\.\d+\s*uds\./)).toBeVisible()
 })
