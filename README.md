@@ -162,6 +162,21 @@ Abre **http://localhost:5173** (Nginx sirve el SPA y hace proxy de `/api` al bac
 PostgreSQL queda expuesto en `localhost:5433` (para no chocar con tu instalación local en 5432)
 y el catálogo demo se carga solo en la primera inicialización. Variables opcionales en `.env.example`.
 
+## Kubernetes (opcional, Fase 17)
+
+Manifiestos en `k8s/` (Namespace, ConfigMap, Secret, StatefulSet de PostgreSQL con PVC y seed, Deployments y Services de backend, frontend y ML service). Para levantarlo en local con **kind** (solo necesitas Docker Desktop, `kubectl` y `kind`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\k8s-up.ps1
+kubectl -n smart-bakery port-forward svc/frontend 5173:80
+# Abre http://localhost:5173
+
+# Para eliminar el cluster:
+powershell -ExecutionPolicy Bypass -File scripts\k8s-down.ps1
+```
+
+El script construye las imágenes, las carga al cluster, genera los secretos de desarrollo desde variables de entorno (o valores dev) y espera a que todos los pods estén `Ready`. El CI valida los manifiestos con `kubeconform` y levanta un cluster `kind` para verificar el despliegue real.
+
 ## CI
 
 GitHub Actions (`.github/workflows/ci.yml`) se ejecuta en cada push y PR a `main` con tres jobs en paralelo: backend (con PostgreSQL 17 como service container), frontend (lint + test + build) y ML service (ruff + pytest). El "CD" real queda pendiente hasta definir un destino de despliegue.
@@ -190,5 +205,5 @@ SmartBakery/
 
 ## Estado del roadmap
 
-- ✅ **Fases 0–13 y 14 (CI)**: MVP completo + versionado de modelos + MLOps + suite de tests + CI.
+- ✅ **Fases 0–17**: MVP completo + versionado de modelos + MLOps + suite de tests + CI + Docker Compose + Kubernetes (kind).
 - ⏳ **Opcionales**: Fase 15 (capturas en README) y Fases 16–17 (Docker / Kubernetes).

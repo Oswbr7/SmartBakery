@@ -9,7 +9,7 @@ COPY src/SmartBakery.API/SmartBakery.API.csproj src/SmartBakery.API/
 RUN dotnet restore src/SmartBakery.API/SmartBakery.API.csproj
 
 COPY src/ src/
-RUN dotnet publish src/SmartBakery.API/SmartBakery.API.csproj -c Release -o /app/publish --no-restore
+RUN dotnet publish src/SmartBakery.API/SmartBakery.API.csproj -c Release -o /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app

@@ -235,3 +235,59 @@ jobs:
         if: failure()
         run: docker compose logs --tail 100
         continue-on-error: true
+
+  k8s:
+    name: Kubernetes (kind)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate manifests with kubeconform
+        run: |
+          curl -sL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz
+          ./kubeconform -strict -ignore-missing-schemas k8s/namespace.yaml k8s/configmap.yaml k8s/postgres.yaml k8s/ml-service.yaml k8s/backend.yaml k8s/frontend.yaml
+
+      - name: Create kind cluster
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: smart-bakery
+
+      - name: Build and load images
+        run: |
+          docker build -t smart-bakery/backend:dev backend/SmartBakery
+          docker build --build-arg VITE_API_URL= -t smart-bakery/frontend:dev frontend/smart-bakery-web
+          docker build -t smart-bakery/ml-service:dev ml-service
+          kind load docker-image smart-bakery/backend:dev smart-bakery/frontend:dev smart-bakery/ml-service:dev --name smart-bakery
+
+      - name: Deploy workloads
+        run: |
+          kubectl apply -f k8s/namespace.yaml -f k8s/configmap.yaml
+          kubectl -n smart-bakery create secret generic smart-bakery-secrets \
+            --from-literal=POSTGRES_USER=postgres \
+            --from-literal=POSTGRES_PASSWORD=postgres \
+            --from-literal=POSTGRES_DB=smart_bakery \
+            --from-literal=JWT_SECRET=ci-k8s-secret-not-for-production-0123456789abcdef \
+            --from-literal=ML_SERVICE_API_KEY=""
+          kubectl -n smart-bakery create configmap postgres-init \
+            --from-file=01-schema.sql=backend/SmartBakery/docker-init.sql \
+            --from-file=02-seed-demo.sql=backend/SmartBakery/seed-demo-data.sql
+          kubectl apply -f k8s/postgres.yaml -f k8s/ml-service.yaml -f k8s/backend.yaml -f k8s/frontend.yaml
+
+      - name: Wait for pods and verify health endpoint
+        run: |
+          kubectl -n smart-bakery rollout status statefulset/postgres --timeout=180s
+          kubectl -n smart-bakery rollout status deployment/ml-service --timeout=180s
+          kubectl -n smart-bakery rollout status deployment/backend --timeout=240s
+          kubectl -n smart-bakery rollout status deployment/frontend --timeout=120s
+          kubectl -n smart-bakery get pods
+          kubectl -n smart-bakery port-forward svc/frontend 5174:80 &
+          sleep 5
+          test "$(curl -sf http://localhost:5174/health)" = "Healthy"
+
+      - name: Show pod logs on failure
+        if: failure()
+        run: |
+          kubectl -n smart-bakery get pods
+          kubectl -n smart-bakery logs --all-containers --tail 100 -l app=backend || true
+          kubectl -n smart-bakery describe pods | tail -80 || true
