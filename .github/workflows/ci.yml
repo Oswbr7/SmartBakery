@@ -191,6 +191,22 @@ jobs:
       - name: Seed 60 days of history and train/promote a model
         run: |
           docker compose exec -T ml-service python -m training.generate_dataset --days 60 --seed 42 --out /app/datasets/raw
+          docker compose exec -T ml-service python -c "
+          import csv, os, psycopg
+          from pathlib import Path
+          raw = Path('/app/datasets/raw')
+          uid = next(csv.DictReader(open(raw / 'sales.csv')))['user_id']
+          with psycopg.connect(os.environ['DATABASE_URL']) as conn:
+              with conn.cursor() as cur:
+                  cur.execute('TRUNCATE sale_items, sales, promotions, products, categories CASCADE;')
+                  cur.execute(\"INSERT INTO users (id, username, email, password_hash, role_id, is_active, created_at, updated_at) VALUES (%s, 'synthetic', 'syn@local', 'x', '01920000-0000-7000-8000-000000000002', true, now(), now()) ON CONFLICT (id) DO NOTHING;\", (uid,))
+                  for tbl, fname in [('categories','categories.csv'), ('products','products.csv'), ('promotions','promotions.csv'), ('sales','sales.csv'), ('sale_items','sale_items.csv')]:
+                      with open(raw / fname, 'rb') as f:
+                          with cur.copy(f'COPY {tbl} FROM STDIN WITH (FORMAT csv, HEADER true)') as cp:
+                              while chunk := f.read(65536): cp.write(chunk)
+              conn.commit()
+          print('Loaded 60 days into PostgreSQL')
+          "
           EMAIL="admin-e2e@smartbakery.local"
           curl -sf -X POST http://localhost:5173/api/v1/auth/register \
             -H "Content-Type: application/json" \
