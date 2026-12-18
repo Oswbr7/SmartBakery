@@ -1,10 +1,12 @@
 using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using SmartBakery.API.Middleware;
 using SmartBakery.Application;
+using SmartBakery.Application.Common.Interfaces;
 using SmartBakery.Infrastructure;
 using SmartBakery.Infrastructure.Authentication;
 using SmartBakery.Infrastructure.MachineLearning;
@@ -36,6 +38,8 @@ var mlOptions = builder.Configuration.GetSection(MachineLearningOptions.SectionN
     ?? new MachineLearningOptions { BaseUrl = "http://localhost:8000" };
 
 builder.Services.AddApplication();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICorrelationIdAccessor, HttpCorrelationIdAccessor>();
 builder.Services.AddInfrastructure(connectionString, jwtOptions, mlOptions);
 
 const string FrontendCorsPolicy = "Frontend";
@@ -72,6 +76,29 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 
+// Protección anti fuerza bruta en el login: 5 intentos/minuto por IP (configurable).
+var loginPermitLimit = builder.Configuration.GetValue<int?>("RateLimiting:LoginPermitLimit") ?? 5;
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("login", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = loginPermitLimit,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+    options.OnRejected = async (context, token) =>
+    {
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            new { status = 429, message = "Too many login attempts. Please try again later.", errors = new { } },
+            token);
+    };
+});
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy(FrontendCorsPolicy, policy =>
@@ -83,8 +110,8 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Primero el middleware de excepciones: todo lo que falle después
-// se convierte en una respuesta de error estándar.
+// Primero el middleware de correlación y excepciones.
+app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
@@ -98,6 +125,7 @@ app.UseCors(FrontendCorsPolicy);
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 // Opcional (Docker Compose): aplica migraciones pendientes al arrancar con
 // reintentos por si PostgreSQL acaba de inicializarse. Desactivado por defecto.

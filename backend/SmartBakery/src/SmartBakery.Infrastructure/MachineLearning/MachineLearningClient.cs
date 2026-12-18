@@ -11,6 +11,7 @@ namespace SmartBakery.Infrastructure.MachineLearning;
 /// - Timeout configurado en el HttpClient.
 /// - Errores HTTP, timeouts y JSON inválido se traducen a MachineLearningException.
 /// - Si está configurada, envía el header X-Api-Key para comunicación interna.
+/// - CorrelationIdHandler propaga X-Correlation-Id en cada request.
 /// </summary>
 public sealed class MachineLearningClient(HttpClient httpClient, ILogger<MachineLearningClient> logger)
     : IMachineLearningClient

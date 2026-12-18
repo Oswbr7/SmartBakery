@@ -40,9 +40,10 @@ def client(tmp_path):
 
 def test_full_training_and_prediction_flow(client):
     # Antes de entrenar: health responde pero sin modelo cargado.
-    health = client.get("/health")
+    health = client.get("/health", headers={"X-Correlation-Id": "cid-e2e-1"})
     assert health.status_code == 200
     assert health.json()["modelLoaded"] is False
+    assert health.headers["X-Correlation-Id"] == "cid-e2e-1"
 
     # Entrenar → guarda un CANDIDATO (v1), sin activarlo todavía.
     train_response = client.post("/train", params={"rf_estimators": 5})

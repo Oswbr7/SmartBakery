@@ -7,12 +7,13 @@ export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? 'https://localhost:5001',
 })
 
-// Adjunta el JWT de la sesión a cada request.
+// Adjunta el JWT de la sesión y un ID de correlación a cada request.
 api.interceptors.request.use((config) => {
   const token = useAuthStore.getState().token
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
+  config.headers['X-Correlation-Id'] = crypto.randomUUID()
   return config
 })
 

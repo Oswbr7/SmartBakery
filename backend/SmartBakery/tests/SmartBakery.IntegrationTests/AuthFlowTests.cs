@@ -44,6 +44,8 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>, IAsyncLifet
         // definir las variables aquí (antes del primer CreateClient) es seguro.
         Environment.SetEnvironmentVariable("ConnectionStrings__DefaultConnection", testConnectionString);
         Environment.SetEnvironmentVariable("Jwt__Secret", "integration-tests-secret-key-0123456789abcdef");
+        // La suite de integración hace muchos logins desde 127.0.0.1 en <1 min.
+        Environment.SetEnvironmentVariable("RateLimiting__LoginPermitLimit", "10000");
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

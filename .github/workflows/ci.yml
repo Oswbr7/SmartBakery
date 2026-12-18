@@ -62,8 +62,32 @@ jobs:
         run: dotnet build SmartBakery.slnx --no-restore
 
       # Sin --nologo: el runner Microsoft.Testing.Platform (xunit.v3) no la soporta.
-      - name: Test
-        run: dotnet test SmartBakery.slnx --no-build
+      - name: Test with coverage
+        run: dotnet test SmartBakery.slnx --no-build --coverage --coverage-output-format xml
+
+      - name: Verify backend coverage (>= 60%, excluding generated migrations)
+        shell: bash
+        run: |
+          python3 - <<'EOF'
+          import glob, sys, xml.etree.ElementTree as ET
+          covered = uncovered = 0
+          for path in glob.glob("TestResults/*.xml"):
+              for module in ET.parse(path).getroot().findall(".//module"):
+                  if not module.attrib["name"].startswith("SmartBakery."):
+                      continue
+                  for fn in module.findall(".//function"):
+                      if "Migrations" in fn.attrib.get("namespace", ""):
+                          continue
+                      for r in fn.findall(".//range"):
+                          if r.attrib["start_line"] == r.attrib["end_line"]:
+                              if r.attrib["covered"] == "no":
+                                  uncovered += 1
+                              else:
+                                  covered += 1
+          pct = covered / (covered + uncovered) * 100 if covered + uncovered else 0
+          print(f"Backend line coverage: {pct:.1f}%")
+          sys.exit(0 if pct >= 60 else 1)
+          EOF
 
   frontend:
     name: Frontend (React)
@@ -88,8 +112,8 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Test
-        run: npm run test
+      - name: Test (with coverage thresholds)
+        run: npm run test:coverage
 
       - name: Build
         run: npm run build
@@ -118,8 +142,8 @@ jobs:
       - name: Lint
         run: ruff check .
 
-      - name: Test
-        run: pytest
+      - name: Test (with coverage >= 80%)
+        run: pytest --cov=app --cov=training --cov-report=term --cov-fail-under=80
 
   docker:
     name: Docker Build (Compose)
@@ -131,3 +155,67 @@ jobs:
       # Valida los 3 Dockerfiles sin levantar los contenedores.
       - name: Build images
         run: docker compose build
+
+  e2e:
+    name: Playwright E2E (Compose)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Install Playwright + Chromium
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+        working-directory: e2e
+
+      - name: Start stack with Docker Compose
+        run: docker compose up -d --build
+
+      - name: Wait for services
+        run: |
+          for i in {1..30}; do
+            if curl -sf http://localhost:8000/health > /dev/null && curl -sf http://localhost:5173/health > /dev/null; then
+              break
+            fi
+            sleep 3
+          done
+          curl -sf http://localhost:5173/health
+
+      - name: Seed 60 days of history and train/promote a model
+        run: |
+          docker compose exec -T ml-service python -m training.generate_dataset --days 60 --seed 42 --out /app/datasets/raw
+          EMAIL="admin-e2e@smartbakery.local"
+          curl -sf -X POST http://localhost:5173/api/v1/auth/register \
+            -H "Content-Type: application/json" \
+            -d "{\"username\":\"admine2e\",\"email\":\"$EMAIL\",\"password\":\"Password123!\"}"
+          docker compose exec -T postgres psql -U postgres -d smart_bakery -c \
+            "UPDATE users SET role_id = '01920000-0000-7000-8000-000000000001' WHERE email = '$EMAIL';"
+          TOKEN=$(curl -sf -X POST http://localhost:5173/api/v1/auth/login \
+            -H "Content-Type: application/json" \
+            -d "{\"email\":\"$EMAIL\",\"password\":\"Password123!\"}" | python3 -c "import sys,json; print(json.load(sys.stdin)['accessToken'])")
+          CID=$(curl -sf -X POST http://localhost:5173/api/v1/models/train \
+            -H "Authorization: Bearer $TOKEN" | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
+          curl -sf -X POST "http://localhost:5173/api/v1/models/$CID/promote" -H "Authorization: Bearer $TOKEN"
+
+      - name: Run Playwright tests
+        working-directory: e2e
+        run: npx playwright test
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: e2e/playwright-report/
+
+      - name: Show compose logs on failure
+        if: failure()
+        run: docker compose logs --tail 100
+        continue-on-error: true

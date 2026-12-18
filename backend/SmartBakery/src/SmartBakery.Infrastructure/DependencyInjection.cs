@@ -41,13 +41,14 @@ public static class DependencyInjection
 
         services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 
+        services.AddTransient<CorrelationIdHandler>();
         services.AddHttpClient<IMachineLearningClient, MachineLearningClient>(client =>
         {
             client.BaseAddress = new Uri(mlOptions.BaseUrl.TrimEnd('/'));
             client.Timeout = TimeSpan.FromSeconds(mlOptions.TimeoutSeconds);
             if (!string.IsNullOrWhiteSpace(mlOptions.ApiKey))
                 client.DefaultRequestHeaders.Add("X-Api-Key", mlOptions.ApiKey);
-        });
+        }).AddHttpMessageHandler<CorrelationIdHandler>();
 
         return services;
     }

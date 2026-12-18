@@ -14,8 +14,8 @@ Documentación de diseño en [`Docs/`](Docs/) y **tour interactivo de aprendizaj
 | **Dashboard** | KPIs del día/mes, ventas en el tiempo, top productos, ingresos por categoría y demanda predicha para mañana | Todos |
 | **Productos y Categorías** | CRUD completo, filtros, búsqueda, paginación y activar/desactivar (soft delete) | Lectura: todos · Escritura: Admin |
 | **Ventas** | Registro con carrito, descuentos, historial filtrado por fechas y detalle. El backend calcula los totales y conserva el precio histórico | Todos |
-| **Machine Learning** | Pipeline con estacionalidad, lags y medias móviles sin data leakage; compara baseline (7 días), Linear Regression y Random Forest | Servicio interno |
-| **Predicciones** | Generación individual y por lote, persistencia con trazabilidad del modelo e historial | Todos |
+| **Machine Learning** | Entrenamiento desde PostgreSQL (con respaldo CSV), split temporal sin data leakage, comparación baseline / Linear Regression / Random Forest, intervalos **P10–P90** y **importancia por permutación** | Servicio interno |
+| **Predicciones y Pronóstico** | Predicción individual/por lote persistida con trazabilidad, historial y **pronóstico recursivo a 7/30 días** para planear producción | Todos |
 | **MLOps (Modelos)** | Entrenamiento como *candidato*, promoción si `MAE_candidato < MAE_producción`, rechazo, dataset con huella SHA-256, experimentos en JSONB y monitoreo predicho vs real | Admin |
 | **Gestión de usuarios** | Listar usuarios, cambiar rol y activar/desactivar cuentas (con protección para no auto-desactivarte) | Admin |
 
@@ -127,20 +127,22 @@ npm run dev
 UPDATE users SET role_id = '01920000-0000-7000-8000-000000000001' WHERE email = 'tu@email.com';
 ```
 
-## Tests
+## Tests y calidad
 
-**156 tests en total** (112 backend · 25 frontend · 26 ML service). El backend incluye tests de integración contra PostgreSQL real en una base de datos dedicada (`smart_bakery_tests`), con un cliente ML simulado para no depender de Python en CI.
+**168 tests unitarios/integración + 1 flujo E2E en navegador** (114 backend · 28 frontend · 26 ML service). El backend incluye tests de integración contra PostgreSQL real en una base de datos dedicada (`smart_bakery_tests`), con un cliente ML simulado para no depender de Python en CI.
 
 ```powershell
 # Backend (no usar --nologo: el runner Microsoft.Testing.Platform no lo soporta)
 cd backend\SmartBakery ; dotnet test SmartBakery.slnx
 
-# Frontend
-cd frontend\smart-bakery-web ; npm run lint ; npm run test ; npm run build
+# Frontend (con umbral de cobertura)
+cd frontend\smart-bakery-web ; npm run lint ; npm run test:coverage ; npm run build
 
-# ML Service
-cd ml-service ; .\.venv\Scripts\python -m pytest ; .\.venv\Scripts\python -m ruff check .
+# ML Service (con umbral de cobertura >= 80%)
+cd ml-service ; .\.venv\Scripts\python -m pytest --cov=app --cov=training --cov-fail-under=80 ; .\.venv\Scripts\python -m ruff check .
 ```
+
+Además, la API aplica **rate limiting** en el login (5 intentos/minuto por IP → 429) y propaga `X-Correlation-Id` de punta a punta (React → .NET → Python) para rastrear requests y errores (`traceId`).
 
 ## Docker (opcional, Fase 16)
 

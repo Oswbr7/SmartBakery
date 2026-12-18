@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using SmartBakery.Application.Auth;
 using SmartBakery.Application.Auth.Commands;
 using SmartBakery.Application.Auth.Queries;
@@ -18,6 +19,7 @@ public sealed class AuthController(ISender sender) : ControllerBase
         return CreatedAtAction(nameof(GetCurrentUser), result);
     }
 
+    [EnableRateLimiting("login")]
     [HttpPost("login")]
     public async Task<ActionResult<AuthResponseDto>> Login(LoginCommand command, CancellationToken cancellationToken)
     {

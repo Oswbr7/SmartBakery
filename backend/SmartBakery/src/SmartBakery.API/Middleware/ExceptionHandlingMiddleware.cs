@@ -50,6 +50,7 @@ public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Ex
             logger.LogWarning("Request failed with {Status}: {Message}", status, message);
 
         context.Response.StatusCode = status;
-        await context.Response.WriteAsJsonAsync(new { status, message, errors = errors ?? new { } });
+        var traceId = context.Items[CorrelationIdMiddleware.ItemKey] as string ?? context.TraceIdentifier;
+        await context.Response.WriteAsJsonAsync(new { status, message, errors = errors ?? new { }, traceId });
     }
 }
