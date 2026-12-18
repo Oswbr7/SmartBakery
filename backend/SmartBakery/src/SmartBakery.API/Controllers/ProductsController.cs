@@ -40,6 +40,13 @@ public sealed class ProductsController(ISender sender) : ControllerBase
         return Ok(result);
     }
 
+    [HttpGet("{id:guid}/price-history")]
+    public async Task<ActionResult<IReadOnlyList<ProductPriceHistoryDto>>> GetPriceHistory(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new GetProductPriceHistoryQuery(id), cancellationToken);
+        return Ok(result);
+    }
+
     // Solo Admin puede crear productos (Docs/Architecture.md §26).
     [Authorize(Roles = "Admin")]
     [HttpPost]

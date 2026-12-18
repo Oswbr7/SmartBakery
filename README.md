@@ -12,8 +12,10 @@ Documentación de diseño en [`Docs/`](Docs/) y **tour interactivo de aprendizaj
 |---|---|---|
 | **Auth** | Registro, login con JWT (PBKDF2 para contraseñas) y roles `Admin` / `Employee` | Todos |
 | **Dashboard** | KPIs del día/mes, ventas en el tiempo, top productos, ingresos por categoría y demanda predicha para mañana | Todos |
-| **Productos y Categorías** | CRUD completo, filtros, búsqueda, paginación y activar/desactivar (soft delete) | Lectura: todos · Escritura: Admin |
-| **Ventas** | Registro con carrito, descuentos, historial filtrado por fechas y detalle. El backend calcula los totales y conserva el precio histórico | Todos |
+| **Productos y Categorías** | CRUD completo, filtros, búsqueda, paginación, activar/desactivar (soft delete) e **historial de precios** | Lectura: todos · Escritura: Admin |
+| **Promociones** | CRUD por rango de fechas y **auto-aplicación de la mejor promoción vigente** al vender (el descuento manual tiene prioridad) | Lectura: todos · Escritura: Admin |
+| **Ventas** | Registro con carrito, descuentos automáticos/manuales, historial filtrado por fechas y detalle. El backend calcula los totales y conserva el precio histórico | Todos |
+| **Dashboard** | KPIs del día/mes, ventas en el tiempo, top productos, ingresos por categoría, producción sugerida a 7 días y **gráfica Predicho vs Real** | Todos |
 | **Machine Learning** | Entrenamiento desde PostgreSQL (con respaldo CSV), split temporal sin data leakage, comparación baseline / Linear Regression / Random Forest, intervalos **P10–P90** y **importancia por permutación** | Servicio interno |
 | **Predicciones y Pronóstico** | Predicción individual/por lote persistida con trazabilidad, historial y **pronóstico recursivo a 7/30 días** para planear producción | Todos |
 | **MLOps (Modelos)** | Entrenamiento como *candidato*, promoción si `MAE_candidato < MAE_producción`, rechazo, dataset con huella SHA-256, experimentos en JSONB y monitoreo predicho vs real | Admin |
@@ -129,7 +131,7 @@ UPDATE users SET role_id = '01920000-0000-7000-8000-000000000001' WHERE email = 
 
 ## Tests y calidad
 
-**168 tests unitarios/integración + 1 flujo E2E en navegador** (114 backend · 28 frontend · 26 ML service). El backend incluye tests de integración contra PostgreSQL real en una base de datos dedicada (`smart_bakery_tests`), con un cliente ML simulado para no depender de Python en CI.
+**177 tests unitarios/integración + 1 flujo E2E en navegador** (120 backend · 31 frontend · 26 ML service). El backend incluye tests de integración contra PostgreSQL real en una base de datos dedicada (`smart_bakery_tests`), con un cliente ML simulado para no depender de Python en CI.
 
 ```powershell
 # Backend (no usar --nologo: el runner Microsoft.Testing.Platform no lo soporta)

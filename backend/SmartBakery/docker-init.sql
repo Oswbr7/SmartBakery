@@ -405,3 +405,58 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261218192705_AddPromotionsAndPriceHistory') THEN
+    ALTER TABLE sales ADD promotion_id uuid;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261218192705_AddPromotionsAndPriceHistory') THEN
+    CREATE TABLE product_price_history (
+        id uuid NOT NULL,
+        product_id uuid NOT NULL,
+        old_price numeric(10,2) NOT NULL,
+        new_price numeric(10,2) NOT NULL,
+        changed_at timestamp with time zone NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_product_price_history PRIMARY KEY (id),
+        CONSTRAINT fk_product_price_history_products_product_id FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261218192705_AddPromotionsAndPriceHistory') THEN
+    CREATE INDEX ix_sales_promotion_id ON sales (promotion_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261218192705_AddPromotionsAndPriceHistory') THEN
+    CREATE INDEX ix_product_price_history_product_id_changed_at ON product_price_history (product_id, changed_at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261218192705_AddPromotionsAndPriceHistory') THEN
+    ALTER TABLE sales ADD CONSTRAINT fk_sales_promotions_promotion_id FOREIGN KEY (promotion_id) REFERENCES promotions (id) ON DELETE RESTRICT;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261218192705_AddPromotionsAndPriceHistory') THEN
+    INSERT INTO "__EFMigrationsHistory" (migration_id, product_version)
+    VALUES ('20261218192705_AddPromotionsAndPriceHistory', '10.0.12');
+    END IF;
+END $EF$;
+COMMIT;
+

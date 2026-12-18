@@ -64,6 +64,12 @@ export function ProductsPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['products'] }),
   })
 
+  const priceHistoryQuery = useQuery({
+    queryKey: ['products', 'price-history', viewing?.id],
+    queryFn: () => productService.getPriceHistory(viewing!.id),
+    enabled: viewing !== null,
+  })
+
   // Al cambiar un filtro se vuelve a la primera página.
   const applyFilter = (apply: () => void) => {
     apply()
@@ -270,6 +276,19 @@ export function ProductsPage() {
                 <dt className="text-muted-foreground">Actualizado</dt>
                 <dd>{new Date(viewing.updatedAt).toLocaleString('es-MX')}</dd>
               </div>
+              {priceHistoryQuery.data && priceHistoryQuery.data.length > 0 && (
+                <div className="space-y-1 border-t pt-3">
+                  <dt className="text-muted-foreground">Historial de precios</dt>
+                  {priceHistoryQuery.data.map((h) => (
+                    <div key={h.id} className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">{new Date(h.changedAt).toLocaleString('es-MX')}</span>
+                      <span>
+                        {currency.format(h.oldPrice)} → <b className="text-pink-600">{currency.format(h.newPrice)}</b>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </dl>
           )}
         </DialogContent>

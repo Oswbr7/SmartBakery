@@ -15,6 +15,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Promotion> Promotions => Set<Promotion>();
     public DbSet<Sale> Sales => Set<Sale>();
+    public DbSet<ProductPriceHistory> ProductPriceHistories => Set<ProductPriceHistory>();
     public DbSet<SaleItem> SaleItems => Set<SaleItem>();
     public DbSet<Prediction> Predictions => Set<Prediction>();
     public DbSet<ModelVersion> ModelVersions => Set<ModelVersion>();

@@ -53,6 +53,9 @@ export function AppLayout() {
               </NavLink>
               {isAdmin && (
                 <>
+                  <NavLink to="/promotions" className={navLinkClass}>
+                    Promociones
+                  </NavLink>
                   <NavLink to="/models" className={navLinkClass}>
                     Modelos
                   </NavLink>

@@ -22,6 +22,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { dashboardService } from '@/services/dashboardService'
 import { predictionService } from '@/services/predictionService'
 import { getApiErrorMessage } from '@/lib/api'
+import { api } from '@/lib/api'
 import type { DashboardSummaryDto } from '@/types/dashboard'
 
 const currency = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' })
@@ -119,6 +120,20 @@ export function DashboardPage() {
   const weeklyForecastQuery = useQuery({
     queryKey: ['predictions', 'forecast', 7],
     queryFn: () => predictionService.getForecast(7),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  })
+
+  // Serie diaria de unidades reales vs predichas (últimos 14 días).
+  const comparisonQuery = useQuery({
+    queryKey: ['predictions', 'comparison', 14],
+    queryFn: async () => {
+      const { data } = await api.get<{ date: string; actualQuantity: number; predictedQuantity: number }[]>(
+        '/api/v1/predictions/comparison',
+        { params: { days: 14 } },
+      )
+      return data
+    },
     staleTime: 5 * 60 * 1000,
     retry: false,
   })
@@ -361,6 +376,29 @@ export function DashboardPage() {
                     </Badge>
                   </div>
                 </div>
+              )}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Precisión del modelo: Predicho vs Real (14 días)</CardTitle>
+              <CardDescription>Unidades totales vendidas al día frente a lo que estimó el modelo.</CardDescription>
+            </CardHeader>
+            <CardContent className="h-64">
+              {comparisonQuery.isError ? (
+                <p className="text-sm text-muted-foreground">No se pudo cargar la comparación predicho vs real.</p>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={comparisonQuery.data} margin={{ top: 4, right: 12, left: 12, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="date" tickFormatter={formatDay} fontSize={12} />
+                    <YAxis fontSize={12} allowDecimals={false} />
+                    <Tooltip labelFormatter={(label) => formatDay(String(label))} />
+                    <Legend />
+                    <Line type="monotone" dataKey="actualQuantity" name="Ventas reales" stroke="#38bdf8" strokeWidth={2.5} dot={false} />
+                    <Line type="monotone" dataKey="predictedQuantity" name="Predicho" stroke="#ec4899" strokeWidth={2} strokeDasharray="5 5" dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
               )}
             </CardContent>
           </Card>

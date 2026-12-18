@@ -311,7 +311,7 @@ TRUNCATE sale_items, sales, promotions, products, categories CASCADE;
 \\copy categories FROM '{csv("categories.csv")}' WITH (FORMAT csv, HEADER true)
 \\copy products FROM '{csv("products.csv")}' WITH (FORMAT csv, HEADER true)
 \\copy promotions FROM '{csv("promotions.csv")}' WITH (FORMAT csv, HEADER true)
-\\copy sales FROM '{csv("sales.csv")}' WITH (FORMAT csv, HEADER true)
+\\copy sales (id, sale_date, user_id, subtotal, discount_amount, total_amount, created_at) FROM '{csv("sales.csv")}' WITH (FORMAT csv, HEADER true)
 \\copy sale_items FROM '{csv("sale_items.csv")}' WITH (FORMAT csv, HEADER true)
 
 COMMIT;

@@ -60,6 +60,8 @@ export interface SaleDto {
   totalAmount: number
   createdAt: string
   items: SaleItemDto[]
+  promotionId?: string | null
+  promotionName?: string | null
 }
 
 export interface SaleSummaryDto {

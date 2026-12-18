@@ -12,7 +12,7 @@ public class UpdateProductCommandTests
     private readonly IRepository<Category> _categoryRepository = Substitute.For<IRepository<Category>>();
 
     private UpdateProductCommandHandler CreateHandler() =>
-        new(_productRepository, _categoryRepository);
+        new(_productRepository, _categoryRepository, Substitute.For<IRepository<SmartBakery.Domain.Entities.ProductPriceHistory>>());
 
     [Fact]
     public async Task Handle_ProductNotFound_ThrowsNotFoundException()

@@ -9,6 +9,7 @@ import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { ModelsPage } from '@/features/models/ModelsPage'
 import { PredictionsPage } from '@/features/predictions/PredictionsPage'
 import { ProductsPage } from '@/features/products/ProductsPage'
+import { PromotionsPage } from '@/features/promotions/PromotionsPage'
 import { SalesPage } from '@/features/sales/SalesPage'
 import { UsersPage } from '@/features/users/UsersPage'
 
@@ -31,6 +32,7 @@ function App() {
               <Route path="/sales" element={<SalesPage />} />
               <Route path="/predictions" element={<PredictionsPage />} />
               <Route path="/models" element={<ModelsPage />} />
+              <Route path="/promotions" element={<PromotionsPage />} />
               <Route path="/users" element={<UsersPage />} />
             </Route>
           </Route>

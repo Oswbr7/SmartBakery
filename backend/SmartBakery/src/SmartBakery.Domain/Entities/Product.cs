@@ -33,8 +33,8 @@ public sealed class Product : Entity, IHasUpdatedAt
         Description = Guard.OptionalText(description, nameof(Description));
     }
 
-    // El precio se cambia con un método propio y no dentro de Update():
-    // en una fase posterior este será el punto donde se registre ProductPriceHistory.
+    // El precio se cambia con un método propio; el caso de uso registra el
+    // cambio en ProductPriceHistory antes de actualizarlo.
     public void ChangePrice(decimal price)
     {
         Guard.AgainstNegativeOrZero(price, nameof(Price));

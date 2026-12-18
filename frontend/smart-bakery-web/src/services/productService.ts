@@ -41,4 +41,9 @@ export const productService = {
     const { data } = await api.patch<ProductDto>(`/api/v1/products/${id}/status`, { isActive })
     return data
   },
+
+  async getPriceHistory(id: string): Promise<{ id: string; oldPrice: number; newPrice: number; changedAt: string }[]> {
+    const { data } = await api.get(`/api/v1/products/${id}/price-history`)
+    return data
+  },
 }

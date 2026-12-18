@@ -702,8 +702,9 @@ Registrar una venta.
 ```
 
 `userId` se toma automáticamente del token JWT (no se envía en el body).
-`saleDate` debe expresarse en UTC. Las promociones automáticas por
-`promotionId` quedan fuera del MVP: los descuentos se indican explícitamente.
+`saleDate` debe expresarse en UTC. Si `discountAmount` es `0`, el backend
+aplica automáticamente la mejor promoción activa vigente en `saleDate` (o la
+indicada en `promotionId`) y guarda el `promotionId` aplicado en la venta.
 
 El backend será responsable de:
 

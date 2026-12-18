@@ -22,7 +22,8 @@ public sealed class UpdateProductCommandValidator : AbstractValidator<UpdateProd
 
 public sealed class UpdateProductCommandHandler(
     IRepository<Product> productRepository,
-    IRepository<Category> categoryRepository)
+    IRepository<Category> categoryRepository,
+    IRepository<ProductPriceHistory> priceHistoryRepository)
     : IRequestHandler<UpdateProductCommand, ProductDto>
 {
     public async Task<ProductDto> Handle(UpdateProductCommand request, CancellationToken cancellationToken)
@@ -32,6 +33,12 @@ public sealed class UpdateProductCommandHandler(
 
         var category = await categoryRepository.FindAsync(request.CategoryId, cancellationToken)
             ?? throw new NotFoundException(nameof(Category), request.CategoryId);
+
+        if (product.Price != request.Price)
+        {
+            priceHistoryRepository.Add(ProductPriceHistory.Record(
+                product.Id, product.Price, request.Price, DateTime.UtcNow));
+        }
 
         product.Update(category.Id, request.Name, request.Description);
         product.ChangePrice(request.Price);

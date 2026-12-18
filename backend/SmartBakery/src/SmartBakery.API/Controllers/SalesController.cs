@@ -13,7 +13,8 @@ namespace SmartBakery.API.Controllers;
 public sealed record CreateSaleRequest(
     DateTime SaleDate,
     IReadOnlyList<CreateSaleItemRequest> Items,
-    decimal DiscountAmount = 0);
+    decimal DiscountAmount = 0,
+    Guid? PromotionId = null);
 
 [ApiController]
 [Authorize]
@@ -43,7 +44,7 @@ public sealed class SalesController(ISender sender) : ControllerBase
     [HttpPost]
     public async Task<ActionResult<SaleDto>> CreateSale(CreateSaleRequest request, CancellationToken cancellationToken)
     {
-        var command = new CreateSaleCommand(User.GetUserId(), request.SaleDate, request.Items, request.DiscountAmount);
+        var command = new CreateSaleCommand(User.GetUserId(), request.SaleDate, request.Items, request.DiscountAmount, request.PromotionId);
         var result = await sender.Send(command, cancellationToken);
         return CreatedAtAction(nameof(GetSaleById), new { id = result.Id }, result);
     }

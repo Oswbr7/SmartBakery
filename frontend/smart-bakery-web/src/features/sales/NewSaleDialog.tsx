@@ -13,11 +13,13 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
 import { productService } from '@/services/productService'
+import { promotionService } from '@/services/promotionService'
 import { saleService } from '@/services/saleService'
 import { getApiErrorMessage } from '@/lib/api'
 import { addToCart, calculateTotals, removeFromCart, type CartLine } from './saleCart'
 
 const currency = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' })
+const TODAY = new Date().toISOString().slice(0, 10)
 
 interface NewSaleDialogProps {
   open: boolean
@@ -38,7 +40,26 @@ export function NewSaleDialog({ open, onOpenChange }: NewSaleDialogProps) {
     enabled: open,
   })
 
-  const totals = calculateTotals(cart, Number(discount) || 0)
+  const promotionsQuery = useQuery({
+    queryKey: ['promotions', 'active'],
+    queryFn: () => promotionService.getAll(true),
+    enabled: open,
+  })
+
+  // Mejor promoción vigente hoy: se aplica en el servidor si el descuento manual es 0.
+  const today = TODAY
+  const bestPromo = promotionsQuery.data
+    ?.filter((p) => p.startDate <= today && p.endDate >= today)
+    .sort((a, b) => b.discountPercentage - a.discountPercentage)[0]
+
+  const manualDiscount = Number(discount) || 0
+  const effectiveDiscount = manualDiscount > 0 ? manualDiscount : 0
+  const totals = calculateTotals(cart, effectiveDiscount)
+  const autoPromoDiscount = bestPromo && manualDiscount === 0
+    ? Math.round(totals.subtotal * bestPromo.discountPercentage) / 100
+    : 0
+  const displayDiscount = manualDiscount > 0 ? totals.discount : autoPromoDiscount
+  const displayTotal = Math.round((totals.subtotal - displayDiscount) * 100) / 100
 
   const createMutation = useMutation({
     mutationFn: () =>
@@ -180,13 +201,18 @@ export function NewSaleDialog({ open, onOpenChange }: NewSaleDialogProps) {
                 <dd>{currency.format(totals.subtotal)}</dd>
               </div>
               <div className="flex justify-between gap-8">
-                <dt className="text-muted-foreground">Descuento</dt>
-                <dd>-{currency.format(totals.discount)}</dd>
+                <dt className="text-muted-foreground">
+                  Descuento{autoPromoDiscount > 0 ? ` (${bestPromo!.name})` : ''}
+                </dt>
+                <dd>-{currency.format(displayDiscount)}</dd>
               </div>
               <div className="flex justify-between gap-8 text-base font-semibold">
                 <dt>Total</dt>
-                <dd>{currency.format(totals.total)}</dd>
+                <dd>{currency.format(displayTotal)}</dd>
               </div>
+              {autoPromoDiscount > 0 && (
+                <p className="text-right text-xs text-pink-600">Promoción aplicada automáticamente ({bestPromo!.discountPercentage}%)</p>
+              )}
             </dl>
           </div>
 

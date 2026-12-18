@@ -297,6 +297,44 @@ namespace SmartBakery.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SmartBakery.Domain.Entities.ProductPriceHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<decimal>("NewPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("new_price");
+
+                    b.Property<decimal>("OldPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("old_price");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_product_price_history");
+
+                    b.HasIndex("ProductId", "ChangedAt")
+                        .HasDatabaseName("ix_product_price_history_product_id_changed_at");
+
+                    b.ToTable("product_price_history", (string)null);
+                });
+
             modelBuilder.Entity("SmartBakery.Domain.Entities.Promotion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -404,6 +442,10 @@ namespace SmartBakery.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("discount_amount");
 
+                    b.Property<Guid?>("PromotionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("promotion_id");
+
                     b.Property<DateTime>("SaleDate")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("sale_date");
@@ -424,6 +466,9 @@ namespace SmartBakery.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_sales");
+
+                    b.HasIndex("PromotionId")
+                        .HasDatabaseName("ix_sales_promotion_id");
 
                     b.HasIndex("SaleDate")
                         .HasDatabaseName("ix_sales_sale_date");
@@ -588,8 +633,26 @@ namespace SmartBakery.Infrastructure.Persistence.Migrations
                     b.Navigation("Category");
                 });
 
+            modelBuilder.Entity("SmartBakery.Domain.Entities.ProductPriceHistory", b =>
+                {
+                    b.HasOne("SmartBakery.Domain.Entities.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_price_history_products_product_id");
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("SmartBakery.Domain.Entities.Sale", b =>
                 {
+                    b.HasOne("SmartBakery.Domain.Entities.Promotion", null)
+                        .WithMany()
+                        .HasForeignKey("PromotionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_sales_promotions_promotion_id");
+
                     b.HasOne("SmartBakery.Domain.Entities.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")

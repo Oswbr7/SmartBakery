@@ -2,6 +2,7 @@ using FluentValidation;
 using MediatR;
 using SmartBakery.Application.Common.Exceptions;
 using SmartBakery.Application.Common.Interfaces;
+using SmartBakery.Domain.Common;
 using SmartBakery.Domain.Entities;
 
 namespace SmartBakery.Application.Sales.Commands;
@@ -16,7 +17,8 @@ public sealed record CreateSaleCommand(
     Guid UserId,
     DateTime SaleDate,
     IReadOnlyList<CreateSaleItemRequest> Items,
-    decimal DiscountAmount = 0)
+    decimal DiscountAmount = 0,
+    Guid? PromotionId = null)
     : IRequest<SaleDto>;
 
 public sealed class CreateSaleCommandValidator : AbstractValidator<CreateSaleCommand>
@@ -39,7 +41,8 @@ public sealed class CreateSaleCommandValidator : AbstractValidator<CreateSaleCom
 
 public sealed class CreateSaleCommandHandler(
     IRepository<Sale> saleRepository,
-    IRepository<Product> productRepository)
+    IRepository<Product> productRepository,
+    IRepository<Promotion> promotionRepository)
     : IRequestHandler<CreateSaleCommand, SaleDto>
 {
     public async Task<SaleDto> Handle(CreateSaleCommand request, CancellationToken cancellationToken)
@@ -59,12 +62,48 @@ public sealed class CreateSaleCommandHandler(
             .Select(i => new SaleLine(products.First(p => p.Id == i.ProductId), i.Quantity, i.DiscountAmount))
             .ToList();
 
-        var sale = Sale.Create(request.UserId, request.SaleDate, lines, request.DiscountAmount);
+        // Descuento manual explícito tiene prioridad; si es 0, se auto-aplica
+        // la mejor promoción activa vigente en la fecha de la venta.
+        var discountAmount = request.DiscountAmount;
+        Guid? appliedPromotionId = null;
+        string? promotionName = null;
+
+        if (discountAmount == 0)
+        {
+            var saleDay = DateOnly.FromDateTime(request.SaleDate);
+            var promo = await ResolvePromotionAsync(request.PromotionId, saleDay, cancellationToken);
+            if (promo is not null)
+            {
+                var netSubtotal = lines.Sum(l =>
+                    Math.Round(l.Quantity * l.Product.Price - l.DiscountAmount, 2, MidpointRounding.AwayFromZero));
+                discountAmount = Math.Round(netSubtotal * promo.DiscountPercentage / 100m, 2, MidpointRounding.AwayFromZero);
+                appliedPromotionId = promo.Id;
+                promotionName = promo.Name;
+            }
+        }
+
+        var sale = Sale.Create(request.UserId, request.SaleDate, lines, discountAmount, appliedPromotionId);
 
         saleRepository.Add(sale);
         await saleRepository.SaveChangesAsync(cancellationToken);
 
         var productNames = products.ToDictionary(p => p.Id, p => p.Name);
-        return SaleDto.FromEntity(sale, productNames);
+        return SaleDto.FromEntity(sale, productNames, promotionName);
+    }
+
+    private async Task<Promotion?> ResolvePromotionAsync(Guid? promotionId, DateOnly saleDay, CancellationToken ct)
+    {
+        if (promotionId is not null)
+        {
+            var selected = await promotionRepository.FindAsync(promotionId.Value, ct)
+                ?? throw new NotFoundException(nameof(Promotion), promotionId.Value);
+            if (!selected.IsApplicableOn(saleDay))
+                throw new DomainException($"Promotion '{selected.Name}' is not active on {saleDay}.");
+            return selected;
+        }
+
+        var candidates = await promotionRepository.ListAsync(
+            p => p.IsActive && p.StartDate <= saleDay && p.EndDate >= saleDay, ct);
+        return candidates.OrderByDescending(p => p.DiscountPercentage).FirstOrDefault();
     }
 }

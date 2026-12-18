@@ -9,7 +9,8 @@ public sealed record GetSaleByIdQuery(Guid Id) : IRequest<SaleDto>;
 
 public sealed class GetSaleByIdQueryHandler(
     IRepository<Sale> saleRepository,
-    IRepository<Product> productRepository)
+    IRepository<Product> productRepository,
+    IRepository<Promotion> promotionRepository)
     : IRequestHandler<GetSaleByIdQuery, SaleDto>
 {
     public async Task<SaleDto> Handle(GetSaleByIdQuery request, CancellationToken cancellationToken)
@@ -22,6 +23,12 @@ public sealed class GetSaleByIdQueryHandler(
         var productIds = sale.Items.Select(i => i.ProductId).ToList();
         var products = await productRepository.ListAsync(p => productIds.Contains(p.Id), cancellationToken);
 
-        return SaleDto.FromEntity(sale, products.ToDictionary(p => p.Id, p => p.Name));
+        string? promotionName = null;
+        if (sale.PromotionId is not null)
+        {
+            promotionName = (await promotionRepository.FindAsync(sale.PromotionId.Value, cancellationToken))?.Name;
+        }
+
+        return SaleDto.FromEntity(sale, products.ToDictionary(p => p.Id, p => p.Name), promotionName);
     }
 }

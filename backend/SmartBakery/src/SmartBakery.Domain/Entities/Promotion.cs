@@ -27,21 +27,29 @@ public sealed class Promotion : Entity, IHasCreatedAt
         DateOnly startDate,
         DateOnly endDate)
     {
+        var promotion = new Promotion { IsActive = true };
+        promotion.Update(name, description, discountPercentage, startDate, endDate);
+        return promotion;
+    }
+
+    public void Update(
+        string name,
+        string? description,
+        decimal discountPercentage,
+        DateOnly startDate,
+        DateOnly endDate)
+    {
         if (discountPercentage <= 0 || discountPercentage > 100)
             throw new DomainException("Discount percentage must be greater than 0 and at most 100.");
 
         if (endDate < startDate)
             throw new DomainException("End date cannot be earlier than start date.");
 
-        return new Promotion
-        {
-            Name = Guard.AgainstNullOrWhiteSpace(name, nameof(Name), NameMaxLength),
-            Description = Guard.OptionalText(description, nameof(Description)),
-            DiscountPercentage = Money.EnsureValidAmount(discountPercentage, nameof(DiscountPercentage)),
-            StartDate = startDate,
-            EndDate = endDate,
-            IsActive = true
-        };
+        Name = Guard.AgainstNullOrWhiteSpace(name, nameof(Name), NameMaxLength);
+        Description = Guard.OptionalText(description, nameof(Description));
+        DiscountPercentage = Money.EnsureValidAmount(discountPercentage, nameof(DiscountPercentage));
+        StartDate = startDate;
+        EndDate = endDate;
     }
 
     public bool IsApplicableOn(DateOnly date) =>

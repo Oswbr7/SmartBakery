@@ -66,7 +66,7 @@ public class CreateSaleCommandHandlerTests
         _productRepository.ListAsync(Arg.Any<System.Linq.Expressions.Expression<Func<Product, bool>>>(), Arg.Any<CancellationToken>())
             .Returns([]);
 
-        var handler = new CreateSaleCommandHandler(_saleRepository, _productRepository);
+        var handler = new CreateSaleCommandHandler(_saleRepository, _productRepository, Substitute.For<IRepository<SmartBakery.Domain.Entities.Promotion>>());
         var command = new CreateSaleCommand(Guid.NewGuid(), DateTime.UtcNow, [new CreateSaleItemRequest(Guid.NewGuid(), 1)]);
 
         await Assert.ThrowsAsync<NotFoundException>(() => handler.Handle(command, TestContext.Current.CancellationToken));
@@ -79,7 +79,7 @@ public class CreateSaleCommandHandlerTests
         _productRepository.ListAsync(Arg.Any<System.Linq.Expressions.Expression<Func<Product, bool>>>(), Arg.Any<CancellationToken>())
             .Returns([product]);
 
-        var handler = new CreateSaleCommandHandler(_saleRepository, _productRepository);
+        var handler = new CreateSaleCommandHandler(_saleRepository, _productRepository, Substitute.For<IRepository<SmartBakery.Domain.Entities.Promotion>>());
         var command = new CreateSaleCommand(
             Guid.NewGuid(),
             DateTime.UtcNow,
@@ -105,7 +105,7 @@ public class CreateSaleCommandHandlerTests
         _productRepository.ListAsync(Arg.Any<System.Linq.Expressions.Expression<Func<Product, bool>>>(), Arg.Any<CancellationToken>())
             .Returns([product]);
 
-        var handler = new CreateSaleCommandHandler(_saleRepository, _productRepository);
+        var handler = new CreateSaleCommandHandler(_saleRepository, _productRepository, Substitute.For<IRepository<SmartBakery.Domain.Entities.Promotion>>());
         var command = new CreateSaleCommand(Guid.NewGuid(), DateTime.UtcNow, [new CreateSaleItemRequest(product.Id, 1)]);
 
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
@@ -121,7 +121,7 @@ public class CreateSaleCommandHandlerTests
         _productRepository.ListAsync(Arg.Any<System.Linq.Expressions.Expression<Func<Product, bool>>>(), Arg.Any<CancellationToken>())
             .Returns([product]);
 
-        var handler = new CreateSaleCommandHandler(_saleRepository, _productRepository);
+        var handler = new CreateSaleCommandHandler(_saleRepository, _productRepository, Substitute.For<IRepository<SmartBakery.Domain.Entities.Promotion>>());
         var command = new CreateSaleCommand(Guid.NewGuid(), DateTime.UtcNow,
         [
             new CreateSaleItemRequest(product.Id, 1),

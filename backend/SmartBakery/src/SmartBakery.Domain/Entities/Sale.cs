@@ -21,6 +21,9 @@ public sealed class Sale : Entity, IHasCreatedAt
     public decimal Subtotal { get; private set; }
     public decimal DiscountAmount { get; private set; }
     public decimal TotalAmount { get; private set; }
+
+    /// <summary>Promoción automática aplicada a la venta (null si hubo descuento manual o ninguno).</summary>
+    public Guid? PromotionId { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
     // Desde fuera solo se puede leer la lista, nunca agregar o quitar items.
@@ -29,7 +32,7 @@ public sealed class Sale : Entity, IHasCreatedAt
     private Sale() { }
 
     /// <param name="discountAmount">Descuento aplicado a la venta completa (además de los descuentos por item).</param>
-    public static Sale Create(Guid userId, DateTime saleDate, IReadOnlyCollection<SaleLine> lines, decimal discountAmount = 0)
+    public static Sale Create(Guid userId, DateTime saleDate, IReadOnlyCollection<SaleLine> lines, decimal discountAmount = 0, Guid? promotionId = null)
     {
         if (lines is null || lines.Count == 0)
             throw new DomainException("A sale must contain at least one item.");
@@ -37,7 +40,8 @@ public sealed class Sale : Entity, IHasCreatedAt
         var sale = new Sale
         {
             UserId = Guard.AgainstEmpty(userId, nameof(UserId)),
-            SaleDate = Guard.AgainstNonUtc(saleDate, nameof(SaleDate))
+            SaleDate = Guard.AgainstNonUtc(saleDate, nameof(SaleDate)),
+            PromotionId = promotionId
         };
 
         foreach (var line in lines)

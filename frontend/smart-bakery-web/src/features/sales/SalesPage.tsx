@@ -215,7 +215,9 @@ export function SalesPage() {
                   <dd>{currency.format(detail.subtotal)}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Descuento</dt>
+                  <dt className="text-muted-foreground">
+                    Descuento{detail.promotionName ? ` (${detail.promotionName})` : ''}
+                  </dt>
                   <dd>-{currency.format(detail.discountAmount)}</dd>
                 </div>
                 <div className="flex justify-between text-base font-semibold">

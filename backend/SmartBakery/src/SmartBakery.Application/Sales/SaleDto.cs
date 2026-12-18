@@ -19,10 +19,12 @@ public sealed record SaleDto(
     decimal DiscountAmount,
     decimal TotalAmount,
     DateTime CreatedAt,
-    IReadOnlyList<SaleItemDto> Items)
+    IReadOnlyList<SaleItemDto> Items,
+    Guid? PromotionId = null,
+    string? PromotionName = null)
 {
     /// <param name="productNames">Nombres de producto por Id; los items no cargan la navegación Product.</param>
-    public static SaleDto FromEntity(Sale sale, IReadOnlyDictionary<Guid, string> productNames) => new(
+    public static SaleDto FromEntity(Sale sale, IReadOnlyDictionary<Guid, string> productNames, string? promotionName = null) => new(
         sale.Id,
         sale.SaleDate,
         sale.UserId,
@@ -37,7 +39,9 @@ public sealed record SaleDto(
             item.Quantity,
             item.UnitPrice,
             item.DiscountAmount,
-            item.Subtotal))]);
+            item.Subtotal))],
+        sale.PromotionId,
+        promotionName);
 }
 
 /// <summary>Versión ligera para el listado del historial (sin items).</summary>

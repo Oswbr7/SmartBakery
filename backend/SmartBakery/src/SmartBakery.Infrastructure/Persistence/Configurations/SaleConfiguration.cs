@@ -30,6 +30,12 @@ internal sealed class SaleConfiguration : IEntityTypeConfiguration<Sale>
             .HasForeignKey(s => s.UserId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasOne<Promotion>()
+            .WithMany()
+            .HasForeignKey(s => s.PromotionId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(s => s.PromotionId);
+
         // Sale es dueña de sus items: si (excepcionalmente) se borrara una
         // venta, sus items se van con ella.
         builder.HasMany(s => s.Items)

@@ -55,6 +55,16 @@ public sealed class PredictionsController(ISender sender) : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>Serie diaria de unidades reales vs predichas para los últimos N días.</summary>
+    [HttpGet("comparison")]
+    public async Task<ActionResult<IReadOnlyList<PredictionComparisonPointDto>>> GetComparison(
+        [FromQuery] int days = 14,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await sender.Send(new GetPredictionComparisonQuery(days), cancellationToken);
+        return Ok(result);
+    }
+
     /// <summary>Pronóstico recursivo de demanda a N días (1-30) para planear producción.</summary>
     [HttpGet("forecast")]
     public async Task<ActionResult<DemandForecastResult>> GetForecast(

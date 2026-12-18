@@ -18,6 +18,7 @@ export interface CreateSaleRequest {
   saleDate: string
   items: CreateSaleItemRequest[]
   discountAmount?: number
+  promotionId?: string
 }
 
 export const saleService = {
