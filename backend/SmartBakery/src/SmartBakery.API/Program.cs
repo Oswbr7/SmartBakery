@@ -1,12 +1,14 @@
 using System.Text;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using SmartBakery.API.Middleware;
 using SmartBakery.Application;
 using SmartBakery.Infrastructure;
 using SmartBakery.Infrastructure.Authentication;
 using SmartBakery.Infrastructure.MachineLearning;
+using SmartBakery.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -96,6 +98,26 @@ app.UseCors(FrontendCorsPolicy);
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Opcional (Docker Compose): aplica migraciones pendientes al arrancar con
+// reintentos por si PostgreSQL acaba de inicializarse. Desactivado por defecto.
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    for (var attempt = 1; ; attempt++)
+    {
+        try
+        {
+            await db.Database.MigrateAsync();
+            break;
+        }
+        catch when (attempt < 10)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(3));
+        }
+    }
+}
 
 app.MapHealthChecks("/health");
 app.MapControllers();

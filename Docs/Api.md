@@ -278,6 +278,31 @@ Obtener información del usuario autenticado.
 
 ---
 
+# 9.1 Users (solo Admin)
+
+## GET /api/v1/users
+
+Lista todos los usuarios con su rol y estado.
+
+## PATCH /api/v1/users/{id}/role
+
+Cambia el rol de un usuario. Un Admin **no puede** cambiar su propio rol (400).
+
+```json
+{ "role": "Admin" }
+```
+
+## PATCH /api/v1/users/{id}/status
+
+Activa o desactiva una cuenta. Un Admin **no puede** desactivarse a sí mismo (400).
+Los usuarios desactivados reciben 401 al intentar hacer login.
+
+```json
+{ "isActive": false }
+```
+
+---
+
 # 10. Categories
 
 ## GET /api/v1/categories

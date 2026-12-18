@@ -10,6 +10,7 @@ import { ModelsPage } from '@/features/models/ModelsPage'
 import { PredictionsPage } from '@/features/predictions/PredictionsPage'
 import { ProductsPage } from '@/features/products/ProductsPage'
 import { SalesPage } from '@/features/sales/SalesPage'
+import { UsersPage } from '@/features/users/UsersPage'
 
 const queryClient = new QueryClient()
 
@@ -30,6 +31,7 @@ function App() {
               <Route path="/sales" element={<SalesPage />} />
               <Route path="/predictions" element={<PredictionsPage />} />
               <Route path="/models" element={<ModelsPage />} />
+              <Route path="/users" element={<UsersPage />} />
             </Route>
           </Route>
 

@@ -3,9 +3,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.api.schemas.ml import TrainResponse
+from app.core.security import verify_api_key
 from app.services.model_service import DatasetNotFoundError, ModelService, get_model_service
 
-router = APIRouter(tags=["training"])
+router = APIRouter(tags=["training"], dependencies=[Depends(verify_api_key)])
 
 ServiceDep = Annotated[ModelService, Depends(get_model_service)]
 

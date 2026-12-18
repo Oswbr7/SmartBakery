@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from app.api.schemas.ml import MetricsResponse, ModelInfoResponse
+from app.core.security import verify_api_key
 from app.services.model_service import (
     DatasetNotFoundError,
     ModelNotFoundError,
@@ -11,7 +12,7 @@ from app.services.model_service import (
     get_model_service,
 )
 
-router = APIRouter(tags=["models"])
+router = APIRouter(tags=["models"], dependencies=[Depends(verify_api_key)])
 
 ServiceDep = Annotated[ModelService, Depends(get_model_service)]
 

@@ -17,6 +17,7 @@ Documentación de diseño en [`Docs/`](Docs/) y **tour interactivo de aprendizaj
 | **Machine Learning** | Pipeline con estacionalidad, lags y medias móviles sin data leakage; compara baseline (7 días), Linear Regression y Random Forest | Servicio interno |
 | **Predicciones** | Generación individual y por lote, persistencia con trazabilidad del modelo e historial | Todos |
 | **MLOps (Modelos)** | Entrenamiento como *candidato*, promoción si `MAE_candidato < MAE_producción`, rechazo, dataset con huella SHA-256, experimentos en JSONB y monitoreo predicho vs real | Admin |
+| **Gestión de usuarios** | Listar usuarios, cambiar rol y activar/desactivar cuentas (con protección para no auto-desactivarte) | Admin |
 
 **Resultados del modelo actual** (dataset sintético de 2 años, split temporal 70/15/15):
 
@@ -128,7 +129,7 @@ UPDATE users SET role_id = '01920000-0000-7000-8000-000000000001' WHERE email = 
 
 ## Tests
 
-**156 tests en total** (106 backend · 25 frontend · 25 ML service). El backend incluye tests de integración contra PostgreSQL real en una base de datos dedicada (`smart_bakery_tests`), con un cliente ML simulado para no depender de Python en CI.
+**156 tests en total** (112 backend · 25 frontend · 26 ML service). El backend incluye tests de integración contra PostgreSQL real en una base de datos dedicada (`smart_bakery_tests`), con un cliente ML simulado para no depender de Python en CI.
 
 ```powershell
 # Backend (no usar --nologo: el runner Microsoft.Testing.Platform no lo soporta)
@@ -140,6 +141,24 @@ cd frontend\smart-bakery-web ; npm run lint ; npm run test ; npm run build
 # ML Service
 cd ml-service ; .\.venv\Scripts\python -m pytest ; .\.venv\Scripts\python -m ruff check .
 ```
+
+## Docker (opcional, Fase 16)
+
+Si prefieres levantar todo sin instalar SDKs localmente:
+
+```powershell
+# Genera el dataset y entrena el modelo al menos una vez (o monta tus archivos locales)
+docker compose build
+docker compose up -d
+
+# Si partes de cero sin datos en ml-service/datasets y ml-service/models:
+docker compose run --rm ml-service python -m training.generate_dataset --days 730 --seed 42
+docker compose run --rm ml-service python -m training.train
+```
+
+Abre **http://localhost:5173** (Nginx sirve el SPA y hace proxy de `/api` al backend).
+PostgreSQL queda expuesto en `localhost:5433` (para no chocar con tu instalación local en 5432)
+y el catálogo demo se carga solo en la primera inicialización. Variables opcionales en `.env.example`.
 
 ## CI
 

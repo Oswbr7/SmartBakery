@@ -52,9 +52,14 @@ export function AppLayout() {
                 Predicciones
               </NavLink>
               {isAdmin && (
-                <NavLink to="/models" className={navLinkClass}>
-                  Modelos
-                </NavLink>
+                <>
+                  <NavLink to="/models" className={navLinkClass}>
+                    Modelos
+                  </NavLink>
+                  <NavLink to="/users" className={navLinkClass}>
+                    Usuarios
+                  </NavLink>
+                </>
               )}
             </nav>
           </div>

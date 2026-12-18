@@ -5,6 +5,7 @@ from datetime import date
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.config import settings
 from app.main import app
 from app.services.model_service import ModelService, get_model_service
 from training.generate_dataset import generate_sales
@@ -117,6 +118,24 @@ def test_predict_with_insufficient_history_returns_400(client):
     response = client.post("/predict", json={"productId": product_id, "date": "2025-12-20"})
     assert response.status_code == 400
     assert "30 días" in response.json()["detail"]
+
+
+def test_api_key_enforced_when_configured(client):
+    settings.ml_service_api_key = "internal-secret"
+    try:
+        assert client.get("/health").status_code == 200
+        assert client.post("/train").status_code == 401
+        assert client.get("/model").status_code == 401
+
+        client.headers["X-Api-Key"] = "wrong"
+        assert client.post("/train").status_code == 401
+
+        client.headers["X-Api-Key"] = "internal-secret"
+        assert client.post("/train", params={"rf_estimators": 5}).status_code == 200
+        assert client.post("/models/v1/promote").status_code == 200
+    finally:
+        settings.ml_service_api_key = ""
+        client.headers.pop("X-Api-Key", None)
 
 
 def test_missing_dataset_returns_503(tmp_path):

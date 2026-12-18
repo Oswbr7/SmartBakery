@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.schemas.ml import PredictionRequest, PredictionResponse
+from app.core.security import verify_api_key
 from app.services.model_service import (
     DatasetNotFoundError,
     ModelNotFoundError,
@@ -10,7 +11,7 @@ from app.services.model_service import (
     get_model_service,
 )
 
-router = APIRouter(tags=["prediction"])
+router = APIRouter(tags=["prediction"], dependencies=[Depends(verify_api_key)])
 
 ServiceDep = Annotated[ModelService, Depends(get_model_service)]
 

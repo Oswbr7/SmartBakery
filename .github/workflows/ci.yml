@@ -120,3 +120,14 @@ jobs:
 
       - name: Test
         run: pytest
+
+  docker:
+    name: Docker Build (Compose)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Valida los 3 Dockerfiles sin levantar los contenedores.
+      - name: Build images
+        run: docker compose build
