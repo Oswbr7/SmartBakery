@@ -57,11 +57,11 @@ class ModelService:
             try:
                 self._load_dataset_from_postgres(settings.database_url)
                 return
-        except Exception as exc:
-            logger.warning(
-                "PostgreSQL load failed (%s: %s); falling back to CSV files.",
-                type(exc).__name__, exc,
-            )
+            except Exception as exc:
+                logger.warning(
+                    "PostgreSQL load failed (%s: %s); falling back to CSV files.",
+                    type(exc).__name__, exc,
+                )
 
         self._load_dataset_from_csv()
 
