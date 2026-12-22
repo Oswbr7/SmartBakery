@@ -6,8 +6,9 @@ from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
-from opentelemetry.sdk._logs import LoggerProvider, LoggingHandler
-from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
+from opentelemetry.instrumentation.logging import LoggingInstrumentor
+from opentelemetry.sdk.logs import LoggerProvider
+from opentelemetry.sdk.logs.export import BatchLogRecordProcessor
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
@@ -32,9 +33,8 @@ if settings.otel_exporter_otlp_endpoint:
     trace_provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint)))
 
     log_provider = LoggerProvider(resource=resource)
-    log_provider.add_log_processor(BatchLogRecordProcessor(OTLPLogExporter(endpoint=endpoint)))
-    handler = LoggingHandler(level=logging.INFO, logger_provider=log_provider)
-    logging.getLogger().addHandler(handler)
+    log_provider.add_log_record_processor(BatchLogRecordProcessor(OTLPLogExporter(endpoint=endpoint)))
+    LoggingInstrumentor().instrument(logger_provider=log_provider)
 
 FastAPIInstrumentor.instrument_app(app, tracer_provider=trace_provider)
 
