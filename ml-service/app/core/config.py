@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     ml_service_api_key: str = ""
     # Si está definida (postgresql://...), el entrenamiento lee directo de PostgreSQL.
     database_url: str = ""
+    # Endpoint OTLP estándar para exportar trazas (ej. Aspire Dashboard).
+    otel_exporter_otlp_endpoint: str = ""
 
 
 settings = Settings()

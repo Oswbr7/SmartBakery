@@ -4,6 +4,8 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 using SmartBakery.API.Middleware;
 using SmartBakery.Application;
 using SmartBakery.Application.Common.Interfaces;
@@ -41,6 +43,25 @@ builder.Services.AddApplication();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICorrelationIdAccessor, HttpCorrelationIdAccessor>();
 builder.Services.AddInfrastructure(connectionString, jwtOptions, mlOptions);
+
+// Trazas distribuidas opcionales (Docker Compose): se activan cuando se
+// configura el endpoint OTLP (p. ej. Aspire Dashboard). Sin endpoint, el
+// tracing queda deshabilitado y el API se comporta igual que antes.
+var otlpEndpoint = builder.Configuration["OpenTelemetry:OtlpEndpoint"];
+if (!string.IsNullOrWhiteSpace(otlpEndpoint))
+{
+    builder.Services.AddOpenTelemetry()
+        .ConfigureResource(resource => resource.AddService(serviceName: "smart-bakery-api"))
+        .WithTracing(tracing => tracing
+            .AddAspNetCoreInstrumentation()
+            .AddHttpClientInstrumentation(options => options.RecordException = true)
+            .AddEntityFrameworkCoreInstrumentation()
+            .AddOtlpExporter(options =>
+            {
+                options.Endpoint = new Uri(otlpEndpoint.TrimEnd('/'));
+                options.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf;
+            }));
+}
 
 const string FrontendCorsPolicy = "Frontend";
 

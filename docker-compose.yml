@@ -26,6 +26,8 @@ services:
     environment:
       ML_SERVICE_API_KEY: ${ML_SERVICE_API_KEY:-}
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/smart_bakery
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://aspire-dashboard:18890
+      OTEL_SERVICE_NAME: smart-bakery-ml
     volumes:
       # Fallback a CSV/modelos locales si la BD aún está vacía.
       - ./ml-service/datasets:/app/datasets
@@ -51,11 +53,12 @@ services:
       Jwt__ExpirationMinutes: 60
       Jwt__Secret: ${JWT_SECRET:-docker-dev-only-secret-change-me-0123456789abcdef}
       Database__MigrateOnStartup: "true"
+      OpenTelemetry__OtlpEndpoint: http://aspire-dashboard:18890
       MachineLearning__BaseUrl: http://ml-service:8000
       MachineLearning__ApiKey: ${ML_SERVICE_API_KEY:-}
       Cors__AllowedOrigins__0: http://localhost:5173
     ports:
-      - "5001:8080"
+      - "${BACKEND_PORT:-5001}:8080"
     depends_on:
       postgres:
         condition: service_healthy
@@ -68,9 +71,21 @@ services:
       args:
         VITE_API_URL: ""
     ports:
-      - "5173:80"
+      - "${FRONTEND_PORT:-5173}:80"
     depends_on:
       - backend
+
+  # Dashboard de observabilidad: ver las trazas en http://localhost:18888
+  aspire-dashboard:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:latest
+    ports:
+      - "18888:18888"
+      - "18889:18889"
+      - "18890:18890"
+      - "18890:18890"
+    environment:
+      DOTNET_DASHBOARD_OTLP_ENDPOINT_URL: http://0.0.0.0:18889
+      DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
 
 volumes:
   postgres_data:

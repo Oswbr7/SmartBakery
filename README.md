@@ -164,6 +164,10 @@ Abre **http://localhost:5173** (Nginx sirve el SPA y hace proxy de `/api` al bac
 PostgreSQL queda expuesto en `localhost:5433` (para no chocar con tu instalación local en 5432)
 y el catálogo demo se carga solo en la primera inicialización. Variables opcionales en `.env.example`.
 
+## Observabilidad (OpenTelemetry + Aspire Dashboard)
+
+`docker compose up -d` levanta también un **Aspire Dashboard**: abre http://localhost:18888 para ver las **trazas distribuidas** de punta a punta (HTTP entrante → EF Core/SQL → HttpClient hacia Python → FastAPI) y los **logs estructurados**, con tiempos por span. Los servicios exportan por OTLP/HTTP a `http://aspire-dashboard:18890` (los puertos 18888/18889/18890 también se exponen en el host). Fuera de Docker Compose el tracing queda deshabilitado (se activa con `OpenTelemetry__OtlpEndpoint` en .NET o `OTEL_EXPORTER_OTLP_ENDPOINT` en Python).
+
 ## Kubernetes (opcional, Fase 17)
 
 Manifiestos en `k8s/` (Namespace, ConfigMap, Secret, StatefulSet de PostgreSQL con PVC y seed, Deployments y Services de backend, frontend y ML service). Para levantarlo en local con **kind** (solo necesitas Docker Desktop, `kubectl` y `kind`):
