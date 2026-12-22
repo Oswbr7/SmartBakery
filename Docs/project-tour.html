@@ -165,8 +165,9 @@
         <a href="#teoria-frontend">7. Frontend: teoría y código</a>
         <a href="#flujos">8. Flujos paso a paso</a>
         <a href="#mlops">9. MLOps y versionado</a>
-        <a href="#testing">10. Estrategia de testing</a>
-        <a href="#aprendizaje">11. Ruta de aprendizaje</a>
+        <a href="#infraestructura">10. Infraestructura y operación</a>
+        <a href="#testing">11. Estrategia de testing</a>
+        <a href="#aprendizaje">12. Ruta de aprendizaje</a>
       </nav>
     </aside>
 
@@ -183,7 +184,7 @@
         <div class="grid cols-3" style="margin-top:18px">
           <div class="metric"><b>4 capas</b><span>Clean Architecture en .NET 10</span></div>
           <div class="metric sky"><b>3 servicios</b><span>React + ASP.NET Core + FastAPI</span></div>
-          <div class="metric"><b>156 tests</b><span>Backend, Frontend y ML en CI</span></div>
+          <div class="metric"><b>185 pruebas</b><span>181 unitarias/integración + 1 E2E en Chromium</span></div>
         </div>
         <div class="callout sky">
           <strong>Filosofía del proyecto:</strong> aprender haciendo. Primero se construyó una aplicación de negocio
@@ -204,7 +205,9 @@
             <tr><td><b>6–8</b></td><td>Generador de dataset sintético (2 años), feature engineering, baseline, Linear Regression, Random Forest y API FastAPI</td><td>Primer modelo servido por HTTP</td></tr>
             <tr><td><b>9–10</b></td><td>Cliente HTTP tipado en .NET (<code>IMachineLearningClient</code>), predicciones persistidas y UI de predicciones</td><td><b>MVP completo</b>: React → .NET → Python</td></tr>
             <tr><td><b>11–12</b></td><td>Ciclo de vida de modelos (Candidate/Production/Rejected/Retired), regla de promoción, experimentos JSONB y monitoreo</td><td>Ciclo MLOps sin herramientas externas</td></tr>
-            <tr><td><b>13–15</b></td><td>Expansión a 156 tests, GitHub Actions CI y documentación</td><td>Calidad automatizada</td></tr>
+            <tr><td><b>13–15</b></td><td>Expansión de tests, GitHub Actions CI y documentación</td><td>Calidad automatizada</td></tr>
+            <tr><td><b>16–17</b></td><td>Dockerfiles + Docker Compose y Kubernetes (manifiestos + kind en CI)</td><td>Infraestructura reproducible</td></tr>
+            <tr><td><b>Extras</b></td><td>Promociones auto-aplicadas, stock y plan de producción, sesiones con refresh tokens, rate limiting, correlation IDs, cobertura en CI, Playwright E2E y OpenTelemetry + Aspire Dashboard</td><td>Producto y operación reales</td></tr>
           </tbody>
         </table>
         <div class="callout">
@@ -269,6 +272,11 @@
 │ Infrastructure                               │
 │ EF Core · Repositories · JWT · ML HttpClient │
 └──────────────────────────────────────────────┘</code></pre>
+        <div class="callout sky">
+          <strong>Observabilidad:</strong> un Aspire Dashboard en Docker Compose recibe las trazas OTLP de .NET y Python
+          (HTTP → EF Core/SQL → HttpClient → FastAPI) y las muestra como un único árbol por request, junto con los
+          logs estructurados. Se activa solo cuando se configura el endpoint OTLP; sin él, todo funciona igual.
+        </div>
       </section>
 
       <!-- 4. DECISIONES TÉCNICAS -->
@@ -338,6 +346,33 @@
             <p><b>Motivo:</b> al abrir el Select de Radix dentro de un Dialog, aplica <code>aria-hidden</code> al contenedor del modal mientras el trigger conserva el foco, y Chrome lanza un warning de accesibilidad. El select nativo lo evita por completo.</p>
           </div>
         </details>
+
+        <details class="adr">
+          <summary>ADR-8 · Promoción auto-aplicada al vender (sin configurar nada en caja)</summary>
+          <div class="adr-body">
+            <p><b class="why">Decisión:</b> si la venta no lleva descuento manual, el backend aplica automáticamente la mejor promoción activa vigente en la fecha de la venta y guarda <code>Sale.PromotionId</code> para trazabilidad.</p>
+            <p><b class="alt">Alternativas descartadas:</b> descuento solo manual en cada venta, o acumular promoción + manual.</p>
+            <p><b>Motivo:</b> el cajero no debe recordar promociones; y sumar descuentos podía superar el 100% del subtotal. El descuento manual explícito tiene prioridad y nunca se acumula.</p>
+          </div>
+        </details>
+
+        <details class="adr">
+          <summary>ADR-9 · Refresh tokens con rotación (y nunca en texto plano)</summary>
+          <div class="adr-body">
+            <p><b class="why">Decisión:</b> sesiones de 7 días con token opaco de 256 bits; solo se guarda su hash SHA-256. Al renovar, el token anterior se revoca y se emite uno nuevo (rotación). Cambiar la contraseña revoca todas las sesiones.</p>
+            <p><b class="alt">Alternativa descartada:</b> JWT de larga duración como "refresh" o guardar tokens en claro.</p>
+            <p><b>Motivo:</b> un JWT revocado no se puede invalidar sin lista negra (stateless), mientras que un refresh token revocado en BD muere al instante. Rotar además detecta robo de token: usar uno vieño revocado es señal de reutilización.</p>
+          </div>
+        </details>
+
+        <details class="adr">
+          <summary>ADR-10 · Observabilidad condicional (OpenTelemetry apagado por defecto)</summary>
+          <div class="adr-body">
+            <p><b class="why">Decisión:</b> el tracing OTLP se activa únicamente cuando existe un endpoint configurado (<code>OpenTelemetry__OtlpEndpoint</code> en .NET, <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> en Python); Docker Compose lo apunta al Aspire Dashboard.</p>
+            <p><b class="alt">Alternativa descartada:</b> tracing siempre encendido con exporter a consola, o Jaeger/Zipkin permanentes.</p>
+            <p><b>Motivo:</b> desarrollo nativo (sin Docker) no necesita telemetría ni dependencias extra en caliente; en Compose se obtiene el árbol completo de trazas cruzando .NET → SQL → Python sin tocar el código de negocio.</p>
+          </div>
+        </details>
       </section>
 
       <!-- 5. BACKEND -->
@@ -350,6 +385,8 @@
           <button class="tab-btn" data-tab="b2">Venta y precio histórico</button>
           <button class="tab-btn" data-tab="b3">Errores globales</button>
           <button class="tab-btn" data-tab="b4">Cliente ML (HttpClient)</button>
+          <button class="tab-btn" data-tab="b5">Promoción auto-apply</button>
+          <button class="tab-btn" data-tab="b6">Sesiones (refresh)</button>
         </div>
 
         <div class="tab-panel active" id="b1">
@@ -443,6 +480,40 @@ catch (HttpRequestException ex)
 }</code></pre>
           </div>
         </div>
+
+        <div class="tab-panel" id="b5">
+          <p><strong>Teoría:</strong> al crear una venta sin descuento manual, el handler consulta las promociones activas vigentes en la fecha y aplica la de mayor porcentaje; el descuento manual explícito tiene prioridad y nunca se acumula. El <code>promotionId</code> queda en la venta para trazabilidad.</p>
+          <div class="code-box">
+            <div class="code-head"><span>SmartBakery.Application/Sales/Commands/CreateSaleCommand.cs · promoción automática</span><button class="copy-btn">Copiar</button></div>
+            <pre><code><span class="kw">if</span> (discountAmount == <span class="num">0</span>)
+{
+    var saleDay = DateOnly.FromDateTime(request.SaleDate);
+    var promo = await ResolvePromotionAsync(request.PromotionId, saleDay, ct);
+    <span class="kw">if</span> (promo <span class="kw">is not null</span>)
+    {
+        var netSubtotal = lines.Sum(l =&gt; Math.Round(l.Quantity * l.Product.Price - l.DiscountAmount, <span class="num">2</span>));
+        discountAmount = Math.Round(netSubtotal * promo.DiscountPercentage / <span class="num">100</span>m, <span class="num">2</span>);
+        appliedPromotionId = promo.Id;
+    }
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="b6">
+          <p><strong>Teoría:</strong> el login también es seguridad: tras 5 intentos fallidos la cuenta se bloquea 15 minutos, y al autenticarse se emite un par access + refresh token. El refresh rota en cada renovación (revocar el anterior detecta reutilización robada).</p>
+          <div class="code-box">
+            <div class="code-head"><span>SmartBakery.Application/Auth/Commands/SessionCommands.cs · rotación</span><button class="copy-btn">Copiar</button></div>
+            <pre><code>var existing = (await refreshTokenRepository.ListAsync(
+    t =&gt; t.TokenHash == hash, ct, t =&gt; t.User!.Role!)).FirstOrDefault();
+
+<span class="kw">if</span> (existing <span class="kw">is null</span> || !existing.IsActiveAt(now))
+    <span class="kw">throw new</span> UnauthorizedException(<span class="str">"Refresh token is invalid or expired."</span>);
+
+<span class="cmt">// Rotación: revocar el actual y emitir uno nuevo</span>
+existing.Revoke(now, newHash);
+refreshTokenRepository.Add(RefreshToken.Create(existing.UserId, newHash, newExpiresAt));</code></pre>
+          </div>
+        </div>
       </section>
 
       <!-- 6. MACHINE LEARNING -->
@@ -471,6 +542,7 @@ catch (HttpRequestException ex)
           <button class="tab-btn active" data-tab="m1">Anti data-leakage</button>
           <button class="tab-btn" data-tab="m2">Predicción con historial</button>
           <button class="tab-btn" data-tab="m3">Comparación de modelos</button>
+          <button class="tab-btn" data-tab="m4">Forecast y PostgreSQL</button>
         </div>
 
         <div class="tab-panel active" id="m1">
@@ -534,6 +606,28 @@ bundle = {
 }</code></pre>
           </div>
         </div>
+
+        <div class="tab-panel" id="m4">
+          <p><strong>Teoría:</strong> el pronóstico a 7/30 días es <em>recursivo</em>: cada día predicho se agrega al historial y alimenta los lags del siguiente. Los intervalos P10–P90 salen de la distribución de los árboles del Random Forest, y el entrenamiento puede leer directo de PostgreSQL (con respaldo CSV).</p>
+          <div class="code-box">
+            <div class="code-head"><span>ml-service/app/ml/prediction/predictor.py · forecast recursivo + P10–P90</span><button class="copy-btn">Copiar</button></div>
+            <pre><code><span class="kw">for</span> offset in range(days):
+    current = pd.Timestamp(start_date + timedelta(days=offset))
+    row = next_day_feature_row(history, current, product_id, prices, promos)
+    result = _predict_row(bundle, row)
+    points.append({<span class="str">"date"</span>: current.date(), **result})
+
+    <span class="cmt"># Alimentar el historial con la predicción puntual</span>
+    history = pd.concat([history, pd.DataFrame(
+        [{<span class="str">"date"</span>: current, <span class="str">"product_id"</span>: product_id, <span class="str">"quantity"</span>: result[<span class="str">"quantity"</span>]}]
+    )], ignore_index=<span class="kw">True</span>)
+
+<span class="cmt"># Intervalo P10–P90 desde los árboles individuales</span>
+tree_preds = np.array([tree.predict(features) <span class="kw">for</span> tree in estimator.estimators_])
+low = np.percentile(tree_preds, <span class="num">10</span>)
+high = np.percentile(tree_preds, <span class="num">90</span>)</code></pre>
+          </div>
+        </div>
       </section>
 
       <!-- 7. FRONTEND -->
@@ -543,10 +637,11 @@ bundle = {
           <button class="tab-btn active" data-tab="f1">Axios + JWT + 401</button>
           <button class="tab-btn" data-tab="f2">TanStack Query + filtros</button>
           <button class="tab-btn" data-tab="f3">Carrito de venta</button>
+          <button class="tab-btn" data-tab="f4">Refresh automático</button>
         </div>
 
         <div class="tab-panel active" id="f1">
-          <p><strong>Teoría:</strong> el estado de sesión vive en Zustand (persistido en <code>localStorage</code>). Un interceptor de Axios adjunta el token en cada request; si la API responde 401, cierra la sesión y redirige al login automáticamente.</p>
+          <p><strong>Teoría:</strong> el estado de sesión vive en Zustand (persistido en <code>localStorage</code>) e incluye el refresh token. Un interceptor de Axios adjunta el JWT y un <code>X-Correlation-Id</code> en cada request para trazabilidad.</p>
           <div class="code-box">
             <div class="code-head"><span>frontend/smart-bakery-web/src/lib/api.ts</span><button class="copy-btn">Copiar</button></div>
             <pre><code>api.interceptors.request.use((config) =&gt; {
@@ -602,6 +697,25 @@ api.interceptors.response.use(
 }</code></pre>
           </div>
         </div>
+
+        <div class="tab-panel" id="f4">
+          <p><strong>Teoría:</strong> cuando el JWT expira, un 401 dispara un refresh <em>single-flight</em>: varios requests simultáneos comparten la misma promesa de renovación, el request original se reintenta con el token nuevo y solo si el refresh falla se cierra la sesión.</p>
+          <div class="code-box">
+            <div class="code-head"><span>frontend/smart-bakery-web/src/lib/api.ts</span><button class="copy-btn">Copiar</button></div>
+            <pre><code>refreshPromise ??= axios
+  .post(`${api.defaults.baseURL}/api/v1/auth/refresh`, { refreshToken })
+  .then((response) =&gt; {
+    useAuthStore.getState().setTokens(response.data.accessToken, response.data.refreshToken)
+    return response.data
+  })
+  .finally(() =&gt; { refreshPromise = null })
+
+<span class="kw">if</span> (refreshed) {
+  originalRequest.headers.Authorization = `Bearer ${refreshed.accessToken}`
+  <span class="kw">return</span> api(originalRequest) <span class="cmt">// reintenta el request original</span>
+}</code></pre>
+          </div>
+        </div>
       </section>
 
       <!-- 8. FLUJOS -->
@@ -611,6 +725,8 @@ api.interceptors.response.use(
           <button class="tab-btn active" data-tab="fl1">Generar predicción</button>
           <button class="tab-btn" data-tab="fl2">Login con JWT</button>
           <button class="tab-btn" data-tab="fl3">Entrenar y promover</button>
+          <button class="tab-btn" data-tab="fl4">Venta con promoción</button>
+          <button class="tab-btn" data-tab="fl5">Sesión con refresh</button>
         </div>
 
         <div class="tab-panel active" id="fl1">
@@ -642,6 +758,24 @@ api.interceptors.response.use(
             <div class="step"><b>Decisión:</b> al pulsar <em>Promover</em>, .NET compara <code>MAE_candidato &lt; MAE_producción</code>. Si mejora, Python mueve el archivo a <code>production/</code>, el candidato pasa a Production y el anterior a Retired. Si no, rechaza.</div>
           </div>
         </div>
+
+        <div class="tab-panel" id="fl4">
+          <div class="steps">
+            <div class="step"><b>Caja:</b> el empleado arma la venta sin indicar descuento manual.</div>
+            <div class="step"><b>Backend:</b> <code>CreateSaleCommand</code> calcula el subtotal neto, busca la mejor promoción activa vigente en <code>SaleDate</code> y calcula el descuento.</div>
+            <div class="step"><b>Dominio:</b> <code>Sale.Create</code> valida que el descuento no exceda el subtotal y fija los totales; <code>Sale.PromotionId</code> guarda la trazabilidad.</div>
+            <div class="step"><b>Stock:</b> cada <code>Product.AdjustStock(-cantidad)</code> descuenta las unidades vendidas (si quedan 0 o negativas, el plan de producción lo marca como faltante).</div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="fl5">
+          <div class="steps">
+            <div class="step"><b>Login:</b> el backend verifica bloqueo (5 fallos = 15 min), valida el hash PBKDF2 y emite un par access (JWT, 1 h) + refresh (opaco, 7 días, guardado como hash SHA-256).</div>
+            <div class="step"><b>Expira el access token:</b> Axios recibe 401 y llama <code>POST /auth/refresh</code> una sola vez (single-flight) con el refresh token guardado en Zustand.</div>
+            <div class="step"><b>Rotación:</b> el backend revoca el token usado, crea uno nuevo y devuelve un par nuevo; Axios actualiza la sesión y reintenta el request original.</div>
+            <div class="step"><b>Logout / cambio de contraseña:</b> revocan las sesiones activas: el siguiente refresh devuelve 401 y la app vuelve al login.</div>
+          </div>
+        </div>
       </section>
 
       <!-- 9. MLOPS -->
@@ -662,22 +796,47 @@ api.interceptors.response.use(
         </ul>
       </section>
 
-      <!-- 10. TESTING -->
+      <!-- 10. INFRAESTRUCTURA -->
+      <section id="infraestructura" class="card searchable">
+        <h2>🚢 Infraestructura y operación</h2>
+        <div class="grid cols-2">
+          <div class="metric"><b>Docker Compose</b><span>4 servicios + Aspire Dashboard con un <code>docker compose up</code> (esquema EF idempotente y seed demo en la primera inicialización)</span></div>
+          <div class="metric sky"><b>Kubernetes</b><span>Manifiestos en <code>k8s/</code> (StatefulSet de PostgreSQL, Deployments, Services, probes); cluster local con <code>kind</code> vía <code>scripts\k8s-up.ps1</code></span></div>
+          <div class="metric sky"><b>CI/CD</b><span>GitHub Actions con 6 jobs: backend (coverage ≥55%), frontend (≥30%), ML (≥80%), Docker build, Playwright E2E en Chromium y Kubernetes (kubeconform + kind)</span></div>
+          <div class="metric"><b>Observabilidad</b><span>OpenTelemetry OTLP → Aspire Dashboard: trazas HTTP → EF Core → HttpClient → FastAPI y logs estructurados, activado solo cuando hay endpoint</span></div>
+        </div>
+        <h3>Seguridad operativa</h3>
+        <ul class="rule-list">
+          <li><b>Rate limiting:</b> 5 intentos de login por minuto por IP → <code>429</code> (limitador nativo de ASP.NET Core).</li>
+          <li><b>Bloqueo de cuenta:</b> 5 intentos fallidos → 15 minutos bloqueado; se reinicia al acertar.</li>
+          <li><b>Refresh tokens con rotación:</b> opacos, hash SHA-256 en BD, revocación al renovar y al hacer logout o cambiar contraseña.</li>
+          <li><b>Correlation IDs:</b> <code>X-Correlation-Id</code> de React → .NET → Python, en logs y como <code>traceId</code> en errores.</li>
+          <li><b>X-Api-Key:</b> los endpoints internos de Python se protegen con clave cuando está configurada.</li>
+        </ul>
+        <div class="callout">
+          <strong>Funciones de negocio que cierran el ciclo:</strong> promociones auto-aplicadas al vender (con trazabilidad),
+          stock que se descuenta con cada venta e <b>historial de precios</b>, y un <b>plan de producción</b> que cruza el pronóstico
+          de 7 días contra el stock para decir cuánto hornear de cada producto.
+        </div>
+      </section>
+
+      <!-- 11. TESTING -->
       <section id="testing" class="card searchable">
-        <h2>🧪 Estrategia de testing (156 tests)</h2>
+        <h2>🧪 Estrategia de testing (181 tests + 1 E2E)</h2>
         <table>
           <thead><tr><th>Capa</th><th>Cantidad</th><th>Qué cubre</th></tr></thead>
           <tbody>
-            <tr><td>Backend UnitTests</td><td>~90</td><td>Reglas de dominio, validators, handlers, behaviors, cliente ML con HttpMessageHandler falso</td></tr>
-            <tr><td>Backend IntegrationTests</td><td>~16</td><td>WebApplicationFactory + PostgreSQL real (BD <code>smart_bakery_tests</code>) y cliente ML simulado</td></tr>
-            <tr><td>Frontend (Vitest)</td><td>25</td><td>Schemas Zod, carrito, authStore, formulario de login y tabla de productos por rol</td></tr>
-            <tr><td>ML Service (Pytest)</td><td>25</td><td>Generador reproducible, no-leakage, métricas, serialización joblib y endpoints FastAPI</td></tr>
+            <tr><td>Backend UnitTests</td><td>~100</td><td>Reglas de dominio, validators, handlers, behaviors, promociones, sesiones/refresh, stock, cliente ML con HttpMessageHandler falso</td></tr>
+            <tr><td>Backend IntegrationTests</td><td>~25</td><td>WebApplicationFactory + PostgreSQL real (BD <code>smart_bakery_tests</code>), cliente ML simulado, auth, promociones, sesiones, rate limit y correlation IDs</td></tr>
+            <tr><td>Frontend (Vitest)</td><td>32</td><td>Schemas Zod, carrito, authStore, interceptor de refresh (401 → renovar → reintentar) y páginas por rol (login, productos, categorías, promociones)</td></tr>
+            <tr><td>ML Service (Pytest)</td><td>26</td><td>Generador reproducible, no-leakage, métricas, forecast recursivo, intervalos P10–P90, serialización joblib y endpoints FastAPI</td></tr>
+            <tr><td>E2E (Playwright)</td><td>1 flujo</td><td>Login → crear categoría → crear producto → registrar venta → predecir, en Chromium contra Docker Compose en CI</td></tr>
           </tbody>
         </table>
         <div class="callout">
-          <strong>Dos problemas reales que los tests resolvieron:</strong>
-          (1) En CI, dos factories de integración migraban la misma base de datos en paralelo y la carrera de DDL fallaba de forma intermitente → se unificaron en una colección de xUnit.
-          (2) Se añadió un test anti-leakage que multiplica por 10 las ventas futuras y verifica que los features del pasado no cambian.
+          <strong>Cobertura como umbral (ratchet):</strong> el CI falla si baja de backend 55% (sin migraciones autogeneradas),
+          frontend 30% y ML 80% (hoy ~82%). Y los tests siguen atrapando bugs reales: una promoción compartida entre tests,
+          el caché de productos del ML tras crear productos nuevos, y un DataFrame vacío de promociones al leer de PostgreSQL.
         </div>
       </section>
 
@@ -705,6 +864,13 @@ api.interceptors.response.use(
 
         <h3>Nivel 4 · DevOps</h3>
         <label class="check-item"><input type="checkbox" data-check="d1"><span>Levantar los 3 servicios localmente sin Docker y explicar qué hace cada job del CI.</span></label>
+        <label class="check-item"><input type="checkbox" data-check="d2"><span>Explicar Docker Compose vs Kubernetes y por qué Docker no es requisito para desarrollar.</span></label>
+        <label class="check-item"><input type="checkbox" data-check="d3"><span>Ver las trazas de un request en el Aspire Dashboard y explicar qué es un span.</span></label>
+
+        <h3>Nivel 5 · Producto</h3>
+        <label class="check-item"><input type="checkbox" data-check="p1"><span>Explicar cómo se aplica la mejor promoción automáticamente al vender y por qué el descuento manual tiene prioridad.</span></label>
+        <label class="check-item"><input type="checkbox" data-check="p2"><span>Explicar cómo el plan de producción cruza el pronóstico con el stock para decidir cuánto hornear.</span></label>
+        <label class="check-item"><input type="checkbox" data-check="p3"><span>Explicar refresh tokens con rotación, bloqueo por intentos fallidos y rate limiting.</span></label>
       </section>
     </main>
   </div>
